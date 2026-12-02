@@ -1,8 +1,7 @@
 {{define "title"}}spoor — Help{{end}}
-{{define "width"}} read{{end}}
 
 {{define "content"}}
-<div class="head"><h1>Help</h1><span class="cap">The host in the addresses below is the one this page was reached at.</span></div>
+<div class="head lead"><h1>Help</h1><span class="cap measure">The host in the addresses below is the one this page was reached at.</span></div>
 <div class="stack">
 <nav class="row" aria-label="On this page">
 <a class="link" href="#send-h">Send traces</a>
@@ -14,16 +13,17 @@
 <a class="link" href="#about-h">This spoor</a>
 </nav>
 
+<div class="cols">
 <section class="panel" aria-labelledby="send-h">
 <div class="panel-h"><h2 id="send-h">Send traces</h2><span class="cap">OTLP over HTTP, protobuf or JSON, no key</span></div>
-<div class="panel-b measure">
-<p>Point any OpenTelemetry exporter at the ingest address. Traces are grouped by <code>service.name</code>. Only traces are stored: logs and metrics are accepted and dropped, and there is no gRPC receiver.</p>
+<div class="panel-b">
+<p class="measure">Point any OpenTelemetry exporter at the ingest address. Traces are grouped by <code>service.name</code>. Only traces are stored: logs and metrics are accepted and dropped, and there is no gRPC receiver.</p>
 <pre class="code cmd">OTEL_EXPORTER_OTLP_ENDPOINT={{.IngestBase}}
 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 OTEL_SERVICE_NAME=my-app</pre>
-<p class="cap mt">The port is the one the ingest server listens on (<code>SPOOR_INGEST_ADDR</code>); behind Docker or a proxy the published port may differ.</p>
-<p class="cap mt">Exporters add <code>/v1/traces</code> to that address themselves. A setting for traces alone, <code>OTEL_EXPORTER_OTLP_TRACES_ENDPOINT</code>, takes the full address: <code>{{.IngestURL}}</code>.</p>
-<p class="cap mt">Claude Code: set <code>CLAUDE_CODE_ENABLE_TELEMETRY=1</code>, <code>CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1</code>, <code>OTEL_TRACES_EXPORTER=otlp</code>, <code>OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf</code> and <code>OTEL_EXPORTER_OTLP_TRACES_ENDPOINT</code> to the full address. <code>OTEL_LOG_USER_PROMPTS=1</code> adds what you typed to each trace.</p>
+<p class="cap mt measure">The port is the one the ingest server listens on (<code>SPOOR_INGEST_ADDR</code>); behind Docker or a proxy the published port may differ.</p>
+<p class="cap mt measure">Exporters add <code>/v1/traces</code> to that address themselves. A setting for traces alone, <code>OTEL_EXPORTER_OTLP_TRACES_ENDPOINT</code>, takes the full address: <code>{{.IngestURL}}</code>.</p>
+<p class="cap mt measure">Claude Code: set <code>CLAUDE_CODE_ENABLE_TELEMETRY=1</code>, <code>CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1</code>, <code>OTEL_TRACES_EXPORTER=otlp</code>, <code>OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf</code> and <code>OTEL_EXPORTER_OTLP_TRACES_ENDPOINT</code> to the full address. <code>OTEL_LOG_USER_PROMPTS=1</code> adds what you typed to each trace.</p>
 </div></section>
 
 <section class="panel" aria-labelledby="marks-h">
@@ -45,9 +45,9 @@ OTEL_SERVICE_NAME=my-app</pre>
 
 <section class="panel" aria-labelledby="search-h">
 <div class="panel-h"><h2 id="search-h">Search</h2><span class="cap">every word, inside the spans</span></div>
-<div class="panel-b measure">
-<p>The search box on the trace list finds the traces with one span that holds every word: prompts, outputs, tool arguments and results, errors and names. A word matches from its start (<code>err</code> finds <code>error</code>); <code>"exact phrase"</code> and <code>-excluded</code> work; case and accents are ignored. Each hit shows a snippet, and the trace page then walks the matching spans with <kbd>p</kbd> and <kbd>n</kbd>.</p>
-<p class="cap mt">The other filters describe the same span: <em>tool Bash, failed, holding “permission”</em> is one failed Bash call with that word.</p>
+<div class="panel-b">
+<p class="measure">The search box on the trace list finds the traces with one span that holds every word: prompts, outputs, tool arguments and results, errors and names. A word matches from its start (<code>err</code> finds <code>error</code>); <code>"exact phrase"</code> and <code>-excluded</code> work; case and accents are ignored. Each hit shows a snippet, and the trace page then walks the matching spans with <kbd>p</kbd> and <kbd>n</kbd>.</p>
+<p class="cap mt measure">The other filters describe the same span: <em>tool Bash, failed, holding “permission”</em> is one failed Bash call with that word.</p>
 </div></section>
 
 <section class="panel" aria-labelledby="keys-h">
@@ -63,15 +63,15 @@ OTEL_SERVICE_NAME=my-app</pre>
 
 <section class="panel" aria-labelledby="mcp-h">
 <div class="panel-h"><h2 id="mcp-h">Connect an agent</h2><span class="cap">Model Context Protocol, read-only</span></div>
-<div class="panel-b measure">
-<p>This server answers MCP at <code>{{.UIURL}}/mcp</code>. With Claude Code:</p>
+<div class="panel-b">
+<p class="measure">This server answers MCP at <code>{{.UIURL}}/mcp</code>. With Claude Code:</p>
 <pre class="code cmd">claude mcp add --transport http spoor {{.UIURL}}/mcp</pre>
 <dl class="spots">
 <div><dt><code>list_traces</code></dt><dd class="why">Traces, newest first, with filters for service, status and age.</dd></div>
 <div><dt><code>get_trace</code></dt><dd class="why">One trace and its spans, with input and output. Long values are cut and the cut is reported.</dd></div>
 <div><dt><code>search_spans</code></dt><dd class="why">Spans whose text holds every word of a query, with a snippet.</dd></div>
 </dl>
-<p class="cap mt">spoor hands over the record and does not summarise it. Ask your agent what you would ask a colleague: which trace cost the most yesterday, which tool failed most, why a prompt got expensive.</p>
+<p class="cap mt measure">spoor hands over the record and does not summarise it. Ask your agent what you would ask a colleague: which trace cost the most yesterday, which tool failed most, why a prompt got expensive.</p>
 </div></section>
 
 <section class="panel" aria-labelledby="cli-h">
@@ -95,6 +95,7 @@ OTEL_SERVICE_NAME=my-app</pre>
 <div><dt>Retention</dt><dd class="n">{{if .RetentionDays}}{{.RetentionDays}} days{{else}}forever{{end}}</dd><dd class="why">{{if .RetentionDays}}Traces older than that are deleted by the retention sweep (every <code>SPOOR_SWEEP_INTERVAL</code>, default 1h).{{else}}Nothing is deleted; set <code>SPOOR_RETENTION_DAYS</code> to change that.{{end}}</dd></div>
 </dl>
 </div></section>
+</div>
 
 </div>
 {{end}}

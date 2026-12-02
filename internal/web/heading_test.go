@@ -174,6 +174,9 @@ func TestTraceLayoutPutsContextAboveTheWorkspace(t *testing.T) {
 
 	body := doDetail(t, h, tr.ID).Body.String()
 	at := func(s string) int { return strings.Index(body, s) }
+	if !strings.Contains(body, `<main id="main" class="page flush">`) {
+		t.Error("the trace page lost the short bottom padding its fit layout needs")
+	}
 	if !strings.Contains(body, `<div id="trace-detail" class="fit">`) {
 		t.Error("the tree view should fit the window")
 	}
