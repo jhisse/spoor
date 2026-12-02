@@ -204,3 +204,17 @@ func TestRepriceDryRunWritesNothing(t *testing.T) {
 		t.Errorf("reprice --dry-run created %s (stat: %v)", missing, err)
 	}
 }
+
+// The help names every attribute whose cost reprice leaves alone
+// (otlp.CostReported).
+func TestRepriceHelpNamesEveryReportedCost(t *testing.T) {
+	out, err := spoorReprice(t, "", "-h")
+	if err != nil {
+		t.Fatalf("reprice -h: %v\n%s", err, out)
+	}
+	for _, key := range []string{"spoor.cost_usd", "llm.cost.total", "gen_ai.cost.total_cost"} {
+		if !strings.Contains(out, key) {
+			t.Errorf("reprice -h does not name %s:\n%s", key, out)
+		}
+	}
+}
