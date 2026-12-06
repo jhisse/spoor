@@ -120,6 +120,28 @@ func CostReported(s store.Span) bool {
 	return reported
 }
 
+// FinishReasons is why a stored model call stopped, as reported on the
+// span rather than in its messages: the GenAI conventions' list, else the
+// Anthropic SDK's stop reason. A sender that records no content, or puts
+// no reason in its messages, sends only these.
+func FinishReasons(s store.Span) []string {
+	var meta struct {
+		Reasons json.RawMessage `json:"gen_ai.response.finish_reasons"`
+		Stop    string          `json:"anthropic.message.stop_reason"`
+	}
+	_ = json.Unmarshal(s.Metadata, &meta) // a value of another shape reads as absent
+	var reasons []string
+	if json.Unmarshal(meta.Reasons, &reasons) != nil {
+		var text string // LiteLLM sends the list as its JSON text
+		_ = json.Unmarshal(meta.Reasons, &text)
+		_ = json.Unmarshal([]byte(text), &reasons)
+	}
+	if len(reasons) == 0 && meta.Stop != "" {
+		return []string{meta.Stop}
+	}
+	return reasons
+}
+
 // storedAttrs reads a stored span's scalar attributes back from its metadata.
 func storedAttrs(s store.Span) map[string]string {
 	var meta map[string]any

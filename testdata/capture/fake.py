@@ -11,6 +11,7 @@ POST /v1/messages           Anthropic messages (canned)
 POST /<name>/v1/traces      merged into out/<name>.pb, decoded to out/<name>.json
 A request that offers tools and carries no tool result yet gets a tool call.
 A model named "no-such-model" gets a 404.
+A request with a token limit of 1 is cut off after "Par".
 """
 import base64, gzip, json, pathlib, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -29,9 +30,12 @@ def openai(req):
     if tools and msgs[-1]["role"] != "tool":
         call = {"name": tools[0]["function"]["name"], "arguments": json.dumps(ARGS)}
         msg = {"role": "assistant", "content": None, "tool_calls": [{"id": "call_1", "type": "function", "function": call}]}
+    finish = "tool_calls" if msg["content"] is None else "stop"
+    if req.get("max_completion_tokens", req.get("max_tokens")) == 1:
+        msg, finish = {"role": "assistant", "content": "Par"}, "length"
     return {
         "id": "chatcmpl-fake", "object": "chat.completion", "created": 1, "model": req["model"],
-        "choices": [{"index": 0, "message": msg, "finish_reason": "tool_calls" if msg["content"] is None else "stop"}],
+        "choices": [{"index": 0, "message": msg, "finish_reason": finish}],
         "usage": {"prompt_tokens": 1200, "completion_tokens": 40, "total_tokens": 1240,
                   "prompt_tokens_details": {"cached_tokens": 1024},
                   "completion_tokens_details": {"reasoning_tokens": 32}},
@@ -43,9 +47,12 @@ def anthropic(req):
     content = [{"type": "text", "text": "Paris."}]
     if tools and not (isinstance(last, list) and last[0]["type"] == "tool_result"):
         content = [{"type": "tool_use", "id": "toolu_1", "name": tools[0]["name"], "input": ARGS}]
+    stop = "tool_use" if content[0]["type"] == "tool_use" else "end_turn"
+    if req["max_tokens"] == 1:
+        content, stop = [{"type": "text", "text": "Par"}], "max_tokens"
     return {
         "id": "msg_fake", "type": "message", "role": "assistant", "model": req["model"], "content": content,
-        "stop_reason": "tool_use" if content[0]["type"] == "tool_use" else "end_turn", "stop_sequence": None,
+        "stop_reason": stop, "stop_sequence": None,
         # Anthropic's convention: input_tokens excludes both cache counters.
         "usage": {"input_tokens": 20, "cache_read_input_tokens": 1000, "cache_creation_input_tokens": 200, "output_tokens": 5},
     }

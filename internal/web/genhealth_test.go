@@ -41,10 +41,16 @@ func TestGenHealth(t *testing.T) {
 	if got := labels(notGen); got != "" {
 		t.Errorf("a tool span has no generation health, got %q", got)
 	}
+	both := out(in, `[{"role":"assistant","content":"cut","finish_reason":"length"}]`)
+	both.Metadata = []byte(`{"gen_ai.response.finish_reasons":["length"]}`)
+	if got := labels(both); got != "truncated" {
+		t.Errorf("a reason in the message and on the span: badges = %q, want one", got)
+	}
 }
 
-// The Gemini capture stopped on its token limit (finish_reason "length");
-// no other capture may raise a badge.
+// Three captures stopped on their token limit: the Gemini one says so in
+// its message, the two "-truncated" ones only on the span. No other capture
+// may raise a badge.
 func TestGenHealthOnRealCaptures(t *testing.T) {
 	files, _ := filepath.Glob("../../testdata/*.pb")
 	for _, f := range files {
@@ -53,7 +59,7 @@ func TestGenHealthOnRealCaptures(t *testing.T) {
 		_, spans := onlyTrace(t, s)
 		for _, sp := range spans {
 			want := ""
-			if strings.Contains(f, "gemini-simple") && sp.Kind == store.SpanKindGeneration {
+			if (strings.Contains(f, "gemini-simple") || strings.Contains(f, "-truncated")) && sp.Kind == store.SpanKindGeneration {
 				want = "truncated"
 			}
 			if got := healthGlyph(sp); got != want {
@@ -64,14 +70,20 @@ func TestGenHealthOnRealCaptures(t *testing.T) {
 }
 
 func TestDetailHealthBadgeOnRealTruncatedCapture(t *testing.T) {
-	s := newTestStore(t)
-	h := newTestHandlers(t, s)
-	ingestCapture(t, s, "openllmetry-openrouter-gemini-simple.pb")
-	tr, _ := onlyTrace(t, s)
-	body := doDetail(t, h, tr.ID).Body.String()
-	for _, want := range []string{"</svg> truncated</span>", `title="finish_reason: length"`, "pointers worth a look, not verdicts", `</svg>truncated</span>`} {
-		if !strings.Contains(body, want) {
-			t.Errorf("body missing %q", want)
+	for file, reason := range map[string]string{
+		"openllmetry-openrouter-gemini-simple.pb": "length",
+		"anthropic-sdk-truncated.pb":              "max_tokens",
+		"otel-openai-v2-truncated.pb":             "length",
+	} {
+		s := newTestStore(t)
+		h := newTestHandlers(t, s)
+		ingestCapture(t, s, file)
+		tr, _ := onlyTrace(t, s)
+		body := doDetail(t, h, tr.ID).Body.String()
+		for _, want := range []string{"</svg> truncated</span>", `title="finish_reason: ` + reason + `"`, "pointers worth a look, not verdicts", `</svg>truncated</span>`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: body missing %q", file, want)
+			}
 		}
 	}
 }

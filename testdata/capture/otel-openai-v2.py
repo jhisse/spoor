@@ -7,7 +7,8 @@
 # opentelemetry-util-genai stays at 1.1b0: 1.2b0 dropped the module that the newest
 # openai-v2 (2.4b0) imports.
 # Scenario "events" sends content as a log event only, which spoor discards;
-# the others put it on the span.
+# the others put it on the span. Scenario "truncated" keeps the default, no
+# content, and is cut off at one token.
 import os
 import sys
 
@@ -29,6 +30,8 @@ QUESTION = "Weather in Paris?" if SCENARIO == "tool" else "Capital of France?"
 if SCENARIO == "events":
     os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = "event_only"
     SCENARIO, QUESTION = "plain", "Capital of France?"
+if SCENARIO == "truncated":
+    del os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"]
 MODEL = "no-such-model" if SCENARIO == "error" else "gpt-4o-mini"  # the fake answers 404; the SDK raises, the span is exported
 if SCENARIO == "error":
     sys.excepthook = lambda *exc: None  # no traceback on the terminal
@@ -44,7 +47,8 @@ client = OpenAI()
 messages = [{"role": "system", "content": "Answer in one word."}, {"role": "user", "content": QUESTION}]
 tools = [{"type": "function", "function": {"name": "get_weather", "description": "Weather in a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}]
 if SCENARIO != "tool":
-    client.chat.completions.create(model=MODEL, messages=messages)
+    limit = {"max_completion_tokens": 1} if SCENARIO == "truncated" else {}
+    client.chat.completions.create(model=MODEL, messages=messages, **limit)
 else:
     with trace.get_tracer("capture").start_as_current_span("weather-agent"):
         call = client.chat.completions.create(model=MODEL, messages=messages, tools=tools).choices[0].message
