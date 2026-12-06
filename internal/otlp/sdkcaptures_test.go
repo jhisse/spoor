@@ -32,6 +32,8 @@ var sdkCaptures = []struct {
 	{"traceloop-openai-tool", "capture-session", 2, 1200, 40, 1024, -1, 32},
 	{"traceloop-anthropic-plain", "capture-session", 1, 1220, 5, 1000, 200, -1},
 	{"traceloop-anthropic-tool", "capture-session", 2, 1220, 5, 1000, 200, -1},
+	{"anthropic-sdk-plain", "capture-session", 1, 1220, 5, 1000, 200, -1},
+	{"anthropic-sdk-tool", "capture-session", 2, 1220, 5, 1000, 200, -1},
 	{"otel-openai-v2-tool", "", 2, 1200, 40, -1, -1, -1},
 	{"pydantic-ai-tool", "*", 2, 1200, 40, 1024, -1, 32},
 	{"vercel-ai-tool", "", 2, 1200, 40, 1024, -1, -1},
@@ -77,8 +79,9 @@ func transcript(t *testing.T, raw *string) string {
 		}
 		lines = append(lines, m.Role+": "+text)
 	}
-	// OpenInference keeps Anthropic's role for a tool result, "user".
-	return strings.ReplaceAll(strings.Join(lines, " | "), "user: 18 C", "tool: 18 C")
+	// OpenInference keeps Anthropic's role for a tool result, "user"; the
+	// Anthropic SDK sends the result as a text block, shown as its text.
+	return strings.NewReplacer("user: 18 C", "tool: 18 C", `[{"type":"text","text":"18 C, clear"}]`, "18 C, clear").Replace(strings.Join(lines, " | "))
 }
 
 func TestSDKCapturesReadAsChatWithTokens(t *testing.T) {
