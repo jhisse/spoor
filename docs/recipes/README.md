@@ -40,6 +40,7 @@ What the model calls of each capture carry, as spoor stores them:
 | OpenInference: OpenAI Agents SDK | no | no |
 | OpenLLMetry: Anthropic | yes | yes |
 | OpenLLMetry: OpenAI | yes | none, as above |
+| Anthropic Python SDK, its own tracing | yes | yes |
 | OpenTelemetry's OpenAI instrumentation | no | no |
 | Vercel AI SDK | yes | not in the capture (an OpenAI model) |
 | Pydantic AI | yes | not in the capture (an OpenAI model) |

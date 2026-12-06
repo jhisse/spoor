@@ -34,8 +34,9 @@ func runReprice(args []string) error {
 
 Recomputes spans.cost_usd with the price catalog this binary ships: what to
 run after an upgrade changes the prices. A cost reported by the sender
-(spoor.cost_usd, llm.cost.total) is left alone, and a known cost never
-becomes unknown. --dry-run opens the file read-only and changes nothing in it.
+(spoor.cost_usd, llm.cost.total, gen_ai.cost.total_cost) is left alone, and
+a known cost never becomes unknown. --dry-run opens the file read-only and
+changes nothing in it.
 `)
 	}
 	if err := fs.Parse(args); err != nil {

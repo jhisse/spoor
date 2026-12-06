@@ -16,6 +16,7 @@ sleep 3
 ./capture.sh openinference-openai-agents.py tool
 ./capture.sh traceloop-openai.py plain tool error
 ./capture.sh traceloop-anthropic.py plain tool
+./capture.sh anthropic-sdk.py plain tool
 ./capture.sh otel-openai-v2.py tool events error
 ./capture.sh pydantic-ai.py tool
 ./capture.sh litellm-otel.py tool

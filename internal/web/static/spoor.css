@@ -86,7 +86,7 @@
 /* -------------------------------------------------------------------- base */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--top-h) + 12px); }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--top-h) + 12px); scrollbar-gutter: stable; }
 body {
   margin: 0; background: var(--surface-0); color: var(--ink-1);
   font: 13px/20px var(--sans); font-variant-numeric: tabular-nums;
@@ -119,7 +119,7 @@ a, button, summary, input, select { transition: background-color .1s, border-col
 .skip:focus { top: 8px; }
 
 .top { position: sticky; top: 0; z-index: 20; background: var(--surface-1); border-bottom: 1px solid var(--line); }
-.top-in { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; max-width: 1680px; min-height: 48px; margin: 0 auto; padding: 0 var(--gutter); }
+.top-in { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; min-height: 48px; margin: 0 auto; padding: 0 var(--gutter); }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
 .brand svg { color: var(--accent); }
 
@@ -146,15 +146,15 @@ a, button, summary, input, select { transition: background-color .1s, border-col
 }
 
 .page { max-width: 1280px; margin: 0 auto; padding: 16px var(--gutter) 48px; }
-.page.wide { max-width: 1680px; padding-bottom: 12px; }
-.page.list { max-width: 1440px; }   /* room for whole model and service names beside the context and token bars */
-.page.narrow { max-width: 920px; }
-.page.read { max-width: 680px; }   /* prose and short code: the Help page */
+/* One frame for the header and every screen, so a title starts under the mark. The static export has no #main and keeps .page's width. */
+.top-in, #main { max-width: 1680px; }
+.page.flush { padding-bottom: 12px; }
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
 .crumbs a:hover { color: var(--ink-1); text-decoration: underline; }
 .crumbs > * { min-width: 0; overflow-wrap: anywhere; }
 .crumbs > * + *::before { content: "›"; margin-right: 6px; color: var(--ink-3); }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+.head.lead { justify-content: flex-start; }   /* a text page: the introduction beside its title */
 .head h1 { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 #sessions .head h1 { flex-wrap: wrap; row-gap: 0; }   /* a long session id takes the next line */
 #sessions .head h1 > .ellip { max-width: min(72ch, 60vw); }   /* the first prompt, named in full up to a line */
@@ -162,6 +162,11 @@ a, button, summary, input, select { transition: background-color .1s, border-col
 .asked { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 2px 0 8px; overflow: hidden; overflow-wrap: anywhere; font-size: 14px; line-height: 20px; color: var(--ink-2); }
 .head .sub { flex: none; font: 400 12px/16px var(--mono); color: var(--ink-3); }
 .stack > * + * { margin-top: 16px; }
+/* The panels of a text page: two columns while each keeps 600px, read down the first, then the second. */
+.cols { columns: 600px 2; column-gap: 16px; }
+.cols > .panel { break-inside: avoid; margin-bottom: 16px; }
+.cols > .panel:last-child { margin-bottom: 0; }
+.cols .chip { flex: 0 1 auto; height: auto; min-height: 20px; white-space: normal; overflow-wrap: anywhere; }   /* a long model name wraps inside its column */
 /* The static export: every span in full, in tree order, indented by its depth. */
 .export > .panel { margin-left: min(calc(var(--depth, 0) * 16px), 30%); }
 .export + .export { margin-top: 48px; }
@@ -542,7 +547,7 @@ kbd { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid 
 .panel-b > .spots:first-child > div:first-child { border-top: 0; padding-top: 0; }   /* the panel's own rule is already above it */
 .spots dt { font-size: 13px; line-height: 20px; }
 .spots dd.n { font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.spots dd.why { grid-column: 1 / -1; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.spots dd.why { grid-column: 1 / -1; max-width: 72ch; font-size: 12px; line-height: 16px; color: var(--ink-3); }
 .calc tr.sum td { border-top: 1px solid var(--line-strong); font-weight: 600; color: var(--ink-1); }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 24px; }
 .base { display: flex; align-items: flex-end; gap: 12px; }

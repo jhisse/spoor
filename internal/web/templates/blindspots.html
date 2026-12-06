@@ -1,10 +1,9 @@
 {{define "title"}}spoor — Blind spots{{end}}
-{{define "width"}} narrow{{end}}
 
 {{define "content"}}
 <div id="blindspots">
-<div class="head"><h1>Blind spots</h1><span class="cap">What is stored but cannot be read, and what never reached storage. Counted, never guessed.</span></div>
-<div class="stack">
+<div class="head lead"><h1>Blind spots</h1><span class="cap measure">What is stored but cannot be read, and what never reached storage. Counted, never guessed.</span></div>
+<div class="cols">
 <section class="panel" aria-labelledby="unread-h">
 <div class="panel-h"><h2 id="unread-h">Stored, not read</h2><span class="cap">{{commas .Traces}} traces · {{commas .Spans}} spans · {{commas .Generations}} model calls</span></div>
 <div class="panel-b">
