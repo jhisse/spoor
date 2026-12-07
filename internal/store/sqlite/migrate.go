@@ -20,7 +20,8 @@ func Migrate(path string) error {
 // version is the file's own PRAGMA user_version, set in the same transaction
 // as the migration it names: a killed migration leaves nothing half done. A
 // file at a version above the last migration is refused, from and to both
-// that version.
+// that version. A file at version 0 that already holds tables is another
+// program's and is refused before anything is written to it.
 func MigrateVersions(path string) (from, to uint, err error) {
 	db, err := sql.Open("sqlite", fileDSN(path))
 	if err != nil {
@@ -30,6 +31,15 @@ func MigrateVersions(path string) (from, to uint, err error) {
 
 	if err := db.QueryRow(`PRAGMA user_version`).Scan(&from); err != nil {
 		return 0, 0, fmt.Errorf("reading schema version: %w", err)
+	}
+	if from == 0 {
+		var objects int
+		if err := db.QueryRow(`SELECT count(*) FROM sqlite_master`).Scan(&objects); err != nil {
+			return 0, 0, fmt.Errorf("reading schema: %w", err)
+		}
+		if objects > 0 {
+			return 0, 0, fmt.Errorf("%s is not a spoor database: it has tables and no spoor schema version; check the path", path)
+		}
 	}
 	files, err := migrationFiles()
 	if err != nil {
