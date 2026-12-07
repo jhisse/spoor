@@ -9,7 +9,7 @@ npm install          # once, for vercel-ai.mjs
 
 To add an SDK:
 
-1. Write `<name>.py` (every dependency pinned with `==` in its header, and `exclude-newer` for the transitive ones, as in the others) or `<name>.mjs`. Each script stands alone: it sets up the SDK's own instrumentation and makes the call. Endpoints and fake keys come from the environment `capture.sh` sets. The scenario (`plain`, `tool`, `error`) is the first argument.
+1. Write `<name>.py` (every dependency pinned with `==` in its header, and `exclude-newer` for the transitive ones, as in the others) or `<name>.mjs`. Each script stands alone: it sets up the SDK's own instrumentation and makes the call. Endpoints and fake keys come from the environment `capture.sh` sets. The scenario is the first argument: `plain`, `tool`, `error`, or one a script adds (`workflow`, `events`, `truncated`).
 2. Run `uv run fake.py` in one terminal and `./capture.sh <name>.py plain tool` in another, until `out/` has what the SDK really sends. One scenario must be one trace.
 3. Add the line to `all.sh`, copy the captures worth keeping to `testdata/`, and give each a row in `internal/otlp/sdkcaptures_test.go` and `internal/web/goldencost_test.go`.
 
