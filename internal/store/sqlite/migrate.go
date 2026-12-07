@@ -22,7 +22,7 @@ func Migrate(path string) error {
 // file at a version above the last migration is refused, from and to both
 // that version.
 func MigrateVersions(path string) (from, to uint, err error) {
-	db, err := sql.Open("sqlite", path)
+	db, err := sql.Open("sqlite", fileDSN(path))
 	if err != nil {
 		return 0, 0, fmt.Errorf("opening sqlite database: %w", err)
 	}

@@ -44,7 +44,7 @@ func open(path, params string) (*Store, error) {
 	} else if err != nil {
 		return nil, err
 	}
-	dsn := "file:" + url.PathEscape(path)
+	dsn := fileDSN(path)
 	// The version is read before params run: their pragmas (journal_mode)
 	// would change a file about to be refused.
 	if err := checkVersion(dsn); err != nil {
@@ -59,6 +59,12 @@ func open(path, params string) (*Store, error) {
 		return nil, fmt.Errorf("connecting to sqlite database %s: %w", path, err)
 	}
 	return &Store{writer{db}, db}, nil
+}
+
+// fileDSN names path as a file: URI: the driver cuts any other name at its
+// first '?' and reads the rest as parameters.
+func fileDSN(path string) string {
+	return "file:" + url.PathEscape(path)
 }
 
 func (s *Store) Close() error {
