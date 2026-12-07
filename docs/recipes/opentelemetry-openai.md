@@ -7,6 +7,7 @@
 - One `chat <model>` span per call, with the model, input and output tokens, and a cost calculated from spoor's price table.
 - Prompts and completions as chat messages and tool calls as cards, **only in `span_only` or `span_and_event` mode** (below).
 - A failed call as an error with the provider's message.
+- Why a call stopped, in every mode: the span carries `gen_ai.response.finish_reasons`, so a call cut off at its token limit is marked "truncated" even with no content.
 
 ## Configuration
 
@@ -27,7 +28,7 @@ No key or header is needed. The last two variables are what put the messages on 
 
 ## Tested
 
-2026-10-05, `opentelemetry-instrumentation-openai-v2` 2.4b0 with `opentelemetry-util-genai` 1.1b0 and `openai` 3.24.0: `otel-openai-v2-{tool,events,error}` in `testdata/`. `-events` is the `event_only` mode: the sink received the log record, and the span has no content.
+2026-10-05, `opentelemetry-instrumentation-openai-v2` 2.4b0 with `opentelemetry-util-genai` 1.1b0 and `openai` 3.24.0: `otel-openai-v2-{tool,events,error,truncated}` in `testdata/`. `-events` is the `event_only` mode: the sink received the log record, and the span has no content. `-truncated` (2026-12-06, same versions) keeps the default, no content, and asks for one token at most.
 
 ## Known gaps
 
