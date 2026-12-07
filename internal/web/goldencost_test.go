@@ -91,12 +91,14 @@ var goldenCaptures = []struct {
 	{"openinference-openai-agents-tool.pb", gpt4oMiniCached, 2 * (1200*0.15 + 40*0.60) / 1e6, []string{"$0.00020400"}},
 	{"otel-openai-v2-tool.pb", gpt4oMiniCached, 2 * (1200*0.15 + 40*0.60) / 1e6, nil},
 	{"otel-openai-v2-events.pb", gpt4oMiniCached, (1200*0.15 + 40*0.60) / 1e6, nil},
+	{"otel-openai-v2-truncated.pb", gpt4oMiniCached, (1200*0.15 + 40*0.60) / 1e6, nil},
 	{"openinference-anthropic-plain.pb", haiku45, (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, []string{"$0.00039500"}},
 	{"openinference-anthropic-tool.pb", haiku45, 2 * (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, nil},
 	{"traceloop-anthropic-plain.pb", haiku45, (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, nil},
 	{"traceloop-anthropic-tool.pb", haiku45, 2 * (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, nil},
 	{"anthropic-sdk-plain.pb", haiku45, (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, []string{"$0.00039500"}},
 	{"anthropic-sdk-tool.pb", haiku45, 2 * (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, nil},
+	{"anthropic-sdk-truncated.pb", haiku45, (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, nil},
 	// Gemini CLI: the fake's 1024 cached and 32 thinking tokens are not on the span.
 	{"gemini-cli-plain.pb", gemini36, (1200*0.75 + 8*3.75) / 1e6, []string{"$0.0009", "$0.00093000"}},
 	// Real models through OpenRouter (testdata/chatbots): two or three calls each, summed by hand.

@@ -23,7 +23,7 @@ provider.add_span_processor(SimpleSpanProcessor(OTLPSpanExporter()))
 trace.set_tracer_provider(provider)
 client = Anthropic(open_telemetry={"traces": {"content_mode": "content"}, "conversation_id": "capture-session"})
 messages = [{"role": "user", "content": QUESTION}]
-args = {"model": MODEL, "max_tokens": 64, "system": "Answer in one word."}
+args = {"model": MODEL, "max_tokens": 1 if SCENARIO == "truncated" else 64, "system": "Answer in one word."}
 if SCENARIO != "tool":
     client.messages.create(messages=messages, **args)
 else:

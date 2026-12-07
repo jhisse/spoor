@@ -3,6 +3,7 @@ package otlp
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -280,5 +281,13 @@ func TestFlattenedImageIsDescribedNotDumped(t *testing.T) {
 	got := flattened(attrs, false)
 	if want := "What colour?\n\n[image: image/png, 8 bytes]"; len(got) != 1 || got[0].Content != want {
 		t.Errorf("flattened = %+v, want content %q", got, want)
+	}
+}
+
+// LiteLLM sends gen_ai.response.finish_reasons as the list's JSON text.
+func TestFinishReasonsReadTheListSentAsText(t *testing.T) {
+	_, spans := postCapture(t, "litellm-otel-tool")
+	if got := FinishReasons(spanNamed(t, spans, "litellm_request")); !slices.Equal(got, []string{"tool_calls"}) {
+		t.Errorf("FinishReasons = %q, want [tool_calls]", got)
 	}
 }
