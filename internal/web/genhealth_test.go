@@ -17,6 +17,11 @@ func TestGenHealth(t *testing.T) {
 		sp.Output = &output
 		return sp
 	}
+	onSpan := func(meta string) store.Span { // the reason only on the span
+		sp := out(in, `[{"role":"assistant","content":"x"}]`)
+		sp.Metadata = []byte(meta)
+		return sp
+	}
 	cases := map[string]struct {
 		span store.Span
 		want string
@@ -30,6 +35,9 @@ func TestGenHealth(t *testing.T) {
 		"tool call is not empty": {out(in, `[{"role":"assistant","tool_calls":[{"name":"f","arguments":"{}"}]}]`), ""},
 		"content not captured":   {out(nil, `[{"role":"assistant","finish_reason":"stop"}]`), ""},
 		"unparsed output":        {out(in, `"plain string"`), ""},
+		"vercel content-filter":  {onSpan(`{"gen_ai.response.finish_reasons":["content-filter"]}`), "filtered"},
+		"full context window":    {onSpan(`{"anthropic.message.stop_reason":"model_context_window_exceeded"}`), "truncated"},
+		"pause_turn is a step":   {onSpan(`{"anthropic.message.stop_reason":"pause_turn"}`), ""},
 	}
 	for name, tc := range cases {
 		if got := labels(tc.span); got != tc.want {

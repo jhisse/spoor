@@ -10,10 +10,10 @@ import (
 // healthBadge is a deterministic pointer on a generation, never a verdict.
 type healthBadge struct{ Label, Title string }
 
-// Lower-cased finish reasons of OpenAI, Anthropic and Gemini.
+// Lower-cased finish reasons of OpenAI, Anthropic, Gemini and the Vercel AI SDK.
 var finishLabels = map[string]string{
-	"length": "truncated", "max_tokens": "truncated",
-	"content_filter": "filtered", "refusal": "filtered", "safety": "filtered",
+	"length": "truncated", "max_tokens": "truncated", "model_context_window_exceeded": "truncated",
+	"content_filter": "filtered", "content-filter": "filtered", "refusal": "filtered", "safety": "filtered",
 }
 
 // genHealth reads why a generation stopped from its output messages, else
