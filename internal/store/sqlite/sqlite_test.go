@@ -127,6 +127,23 @@ func TestMigrateVersionsReportsWhatWasApplied(t *testing.T) {
 	}
 }
 
+// A path names a file whatever it contains: the driver reads what follows a
+// '?' as parameters unless the name is a file: URI, and the URI must still
+// find a relative path such as the default ./spoor.db.
+func TestMigrateThenOpenAnyPath(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, path := range []string{"./spoor.db", "a b?c#d%e.db"} {
+		if err := Migrate(path); err != nil {
+			t.Fatalf("Migrate(%q): %v", path, err)
+		}
+		s, err := Open(path)
+		if err != nil {
+			t.Fatalf("Open(%q) after Migrate: %v", path, err)
+		}
+		_ = s.Close()
+	}
+}
+
 // Only a migration creates a database: opening a missing path, read-write or
 // read-only, creates nothing and says so.
 func TestOpenRefusesAMissingFile(t *testing.T) {
