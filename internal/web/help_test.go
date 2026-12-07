@@ -27,6 +27,7 @@ func TestHelpPage(t *testing.T) {
 		`aria-current="page">Help</a>`,
 		"<dd class=\"n\">1.2.3</dd>", "164 models", "Its newest price is from 2026-11-17", "forever", // this build, the catalog it ships, the retention
 		"<b>~</b> before a cost", "<kbd>p</kbd> and <kbd>n</kbd>",
+		`<span class="cap">on a trace page</span>`,
 		"The host in the addresses below", "<code>SPOOR_INGEST_ADDR</code>", // the port is the server's, not the request's
 	} {
 		if !strings.Contains(body, want) {
