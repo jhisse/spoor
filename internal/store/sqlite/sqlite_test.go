@@ -144,6 +144,43 @@ func TestMigrateThenOpenAnyPath(t *testing.T) {
 	}
 }
 
+// A file at version 0 is migrated only when it is empty: one that already
+// holds tables is another program's database, and spoor's schema would be
+// written next to them.
+func TestMigrateRefusesAnotherProgramsFile(t *testing.T) {
+	dir := t.TempDir()
+	other := filepath.Join(dir, "other.db")
+	db, err := sql.Open("sqlite", other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	if _, err := db.Exec(`CREATE TABLE notes(body TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := MigrateVersions(other); err == nil || !strings.Contains(err.Error(), "not a spoor database") || !strings.Contains(err.Error(), other) {
+		t.Errorf("MigrateVersions on another program's file: %v, want an error naming the file and saying it is not a spoor database", err)
+	}
+	var objects, version int
+	if err := db.QueryRow(`SELECT count(*) FROM sqlite_master`).Scan(&objects); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	if objects != 1 || version != 0 {
+		t.Errorf("after the refusal: %d schema objects at version %d, want the file as it was (1 at 0)", objects, version)
+	}
+
+	empty := filepath.Join(dir, "empty.db") // touch spoor.db, as before a Docker bind mount
+	if err := os.WriteFile(empty, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(empty); err != nil {
+		t.Errorf("Migrate on a zero-byte file: %v", err)
+	}
+}
+
 // Only a migration creates a database: opening a missing path, read-write or
 // read-only, creates nothing and says so.
 func TestOpenRefusesAMissingFile(t *testing.T) {
