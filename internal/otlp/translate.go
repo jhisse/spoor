@@ -43,6 +43,11 @@ var operationKinds = map[string]store.SpanKind{
 
 const reservedCostAttr = "spoor.cost_usd"
 
+// structuredBodies are the body attributes the GenAI conventions type as any
+// value: ADK Go and OpenTelemetry's Python instrumentations send an array or
+// a map where other senders send its JSON text, and both read the same.
+var structuredBodies = []string{"gen_ai.input.messages", "gen_ai.output.messages", "gen_ai.system_instructions", "gen_ai.tool.call.arguments", "gen_ai.tool.call.result"}
+
 func translateSpan(span *tracev1.Span, now time.Time) store.Span {
 	attrs := stringAttrs(span.Attributes)
 	allAttrs := jsonAttrs(span.Attributes)
@@ -71,6 +76,19 @@ func translateSpan(span *tracev1.Span, now time.Time) store.Span {
 	aggregate := s.Kind == store.SpanKindAgent
 	if !aggregate {
 		fillTokens(&s, attrs)
+	}
+	for _, k := range structuredBodies {
+		switch v := allAttrs[k].(type) {
+		case []any, map[string]any:
+			// '&', '<' and '>' as a sender writes them, not as Unicode
+			// escapes: a tool's arguments and result are stored and
+			// shown as this text.
+			var b strings.Builder
+			enc := json.NewEncoder(&b)
+			enc.SetEscapeHTML(false)
+			_ = enc.Encode(v) // built by jsonAttrs: cannot fail
+			attrs[k] = strings.TrimSuffix(b.String(), "\n")
+		}
 	}
 	s.Input = body(attrs, false, "gen_ai.input.messages", "input.value", "gen_ai.tool.call.arguments", "gen_ai.prompt", "user_prompt")
 	s.Output = body(attrs, true, "gen_ai.output.messages", "output.value", "gen_ai.tool.call.result", "gen_ai.completion")

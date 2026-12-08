@@ -215,6 +215,20 @@ func TestMetadataPreservesNonStringAttrs(t *testing.T) {
 	}
 }
 
+// A tool's arguments sent as an OTLP map read as the JSON text a sender
+// would have written: '&', '<' and '>' as themselves.
+func TestStructuredToolArgumentsKeepTheirText(t *testing.T) {
+	span := newTestSpan(testTraceID, "0102030405060708", "", 1, 2, tracev1.Status_STATUS_CODE_UNSET,
+		stringAttr("gen_ai.operation.name", "execute_tool"),
+		&commonv1.KeyValue{Key: "gen_ai.tool.call.arguments", Value: &commonv1.AnyValue{Value: &commonv1.AnyValue_KvlistValue{KvlistValue: &commonv1.KeyValueList{
+			Values: []*commonv1.KeyValue{stringAttr("query", "R&D <2024>")},
+		}}}},
+	)
+	if got := store.Deref(translateSpan(span, time.Now().UTC()).Input); got != `{"query":"R&D <2024>"}` {
+		t.Errorf("input = %s, want {\"query\":\"R&D <2024>\"}", got)
+	}
+}
+
 // Every attribute the sender put on a span is kept as sent, the ones read
 // into columns and the flattened prompt messages included: metadata leaves
 // those out, so a changed reading can be applied to what is stored.

@@ -35,6 +35,7 @@ var sdkCaptures = []struct {
 	{"anthropic-sdk-plain", "capture-session", 1, 1220, 5, 1000, 200, -1},
 	{"anthropic-sdk-tool", "capture-session", 2, 1220, 5, 1000, 200, -1},
 	{"otel-openai-v2-tool", "", 2, 1200, 40, -1, -1, -1},
+	{"otel-genai-openai-tool", "", 2, 1200, 40, 1024, -1, 32},
 	{"pydantic-ai-tool", "*", 2, 1200, 40, 1024, -1, 32},
 	{"vercel-ai-tool", "", 2, 1200, 40, 1024, -1, -1},
 }
@@ -236,6 +237,28 @@ func TestErrorCapturesKeepThePrompt(t *testing.T) {
 	}
 }
 
+// ADK Go 2.9.0 sends the messages, a tool call's arguments and a tool's
+// result as OTLP arrays and maps, not as JSON text, and adds the agent's name
+// to the instructions.
+func TestADKGoCaptureReadsStructuredMessages(t *testing.T) {
+	tr, spans := postCapture(t, "adk-go-tool")
+	calls := modelCalls(spans)
+	if session := store.Deref(tr.SessionID); session != "session" || len(calls) != 2 {
+		t.Fatalf("session %q with %d model calls, want \"session\" with 2", session, len(calls))
+	}
+	const asked = "system: Answer in one word.\n\nYou are an agent. Your internal name is \"capture_agent\". | user: Weather in Paris?"
+	want := []string{
+		asked,
+		`assistant: call get_weather {"city":"Paris"}`,
+		asked + ` | assistant: call get_weather {"city":"Paris"} | tool: {"report":"18 C, clear"}`,
+		"assistant: Paris.",
+	}
+	got := []string{transcript(t, calls[0].Input), transcript(t, calls[0].Output), transcript(t, calls[1].Input), transcript(t, calls[1].Output)}
+	if !slices.Equal(got, want) {
+		t.Errorf("conversation:\n got %q\nwant %q", got, want)
+	}
+}
+
 // The tool spans of the frameworks that export one.
 func TestFrameworkToolSpans(t *testing.T) {
 	for file, name := range map[string]string{
@@ -243,6 +266,7 @@ func TestFrameworkToolSpans(t *testing.T) {
 		"openinference-langchain-tool":     "get_weather",
 		"openinference-llamaindex-tool":    "FunctionTool.acall get_weather",
 		"pydantic-ai-tool":                 "execute_tool get_weather",
+		"adk-go-tool":                      "execute_tool get_weather",
 	} {
 		_, spans := postCapture(t, file)
 		tool := spanNamed(t, spans, name)
