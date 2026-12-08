@@ -7,7 +7,7 @@ base=http://127.0.0.1:${PORT:-14331}
 script=$1
 shift
 [ $# -gt 0 ] || set -- plain
-case $script in *.mjs) run="node" ;; *) run="uv run --quiet" ;; esac
+case $script in *.mjs) run="node" ;; *.go) run="go run" ;; *) run="uv run --quiet" ;; esac
 for scenario; do
 	name=$(basename "${script%.*}")-$scenario
 	rm -f "out/$name.pb" "out/$name.json"

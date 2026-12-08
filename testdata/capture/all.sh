@@ -1,6 +1,6 @@
 #!/bin/sh
 # Starts the fake provider, runs every capture script, stops the fake.
-# Needs uv and node (npm install once, for vercel-ai.mjs; npx fetches Gemini CLI).
+# Needs uv, node and go (npm install once, for vercel-ai.mjs; npx fetches Gemini CLI).
 set -eu
 cd "$(dirname "$0")"
 rm -rf out
@@ -18,7 +18,9 @@ sleep 3
 ./capture.sh traceloop-anthropic.py plain tool
 ./capture.sh anthropic-sdk.py plain tool truncated
 ./capture.sh otel-openai-v2.py tool events error truncated
+./capture.sh otel-genai-openai.py tool
 ./capture.sh pydantic-ai.py tool
 ./capture.sh litellm-otel.py tool
 ./capture.sh vercel-ai.mjs tool
+./capture.sh adk-go.go tool
 ./gemini-cli.sh
