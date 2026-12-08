@@ -92,6 +92,9 @@ var goldenCaptures = []struct {
 	{"otel-openai-v2-tool.pb", gpt4oMiniCached, 2 * (1200*0.15 + 40*0.60) / 1e6, nil},
 	{"otel-openai-v2-events.pb", gpt4oMiniCached, (1200*0.15 + 40*0.60) / 1e6, nil},
 	{"otel-openai-v2-truncated.pb", gpt4oMiniCached, (1200*0.15 + 40*0.60) / 1e6, nil},
+	// These two send the messages as OTLP arrays and maps: the page shows them.
+	{"otel-genai-openai-tool.pb", gpt4oMiniCached, 2 * (176*0.15 + 1024*0.075 + 40*0.60) / 1e6, []string{"Weather in Paris?"}},
+	{"adk-go-tool.pb", gpt4oMiniCached, 2 * (176*0.15 + 1024*0.075 + 40*0.60) / 1e6, []string{"Weather in Paris?", "18 C, clear"}},
 	{"openinference-anthropic-plain.pb", haiku45, (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, []string{"$0.00039500"}},
 	{"openinference-anthropic-tool.pb", haiku45, 2 * (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, nil},
 	{"traceloop-anthropic-plain.pb", haiku45, (20*1 + 1000*0.10 + 200*1.25 + 5*5) / 1e6, nil},

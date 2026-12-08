@@ -1,7 +1,7 @@
 # Proposes the bumps that need no capture rerun: Go modules, the actions and
 # the Docker images, one pull request per ecosystem. The Python and npm
-# dependencies of testdata/capture and testdata/chatbots are bumped by hand,
-# with their captures (AGENTS.md).
+# dependencies of testdata/capture and testdata/chatbots, and the Go module of
+# testdata/capture, are bumped by hand, with their captures (AGENTS.md).
 version: 2
 updates:
   - package-ecosystem: gomod
