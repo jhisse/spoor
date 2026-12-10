@@ -110,6 +110,10 @@ const traceSummaryQuery = `SELECT t.id, t.service, t.session_id, t.name, t.start
 const cacheUnknownSQL = `COALESCE(SUM(sp.price_pattern IS NOT NULL AND sp.cache_read_tokens IS NULL
 	AND sp.cache_write_tokens IS NULL AND sp.input_tokens > 0), 0)`
 
+// attrText is a metadata value as text: a JSON boolean as true or false
+// (SQLite reads it as 1 or 0), a number as its digits.
+const attrText = "iif(j.type IN ('true','false'), j.type, CAST(j.value AS TEXT))"
+
 func traceWhere(q store.TraceQuery, withCursor bool) (string, []any) {
 	var where []string
 	var args []any
@@ -138,6 +142,10 @@ func traceWhere(q store.TraceQuery, withCursor bool) (string, []any) {
 	}
 	if conds, spanArgs := spanWhere(q.Span); len(conds) > 0 {
 		add("EXISTS (SELECT 1 FROM spans s WHERE s.trace_id = t.id AND "+strings.Join(conds, " AND ")+")", spanArgs...)
+	}
+	if k, v := q.Attr.Key, q.Attr.Value; k != "" {
+		add(`(EXISTS (SELECT 1 FROM json_each(t.metadata, '$.resource') j WHERE j.key = ? AND `+attrText+` = ?)
+			OR EXISTS (SELECT 1 FROM spans s, json_each(s.metadata) j WHERE s.trace_id = t.id AND j.key = ? AND `+attrText+` = ?))`, k, v, k, v)
 	}
 	if withCursor && q.Cursor != nil {
 		add("(t.started_at, t.id) < (?, ?)", formatTime(q.Cursor.StartedAt), q.Cursor.ID)

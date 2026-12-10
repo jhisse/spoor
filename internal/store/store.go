@@ -76,6 +76,7 @@ type TraceQuery struct {
 	From, To *time.Time // nil = no bound
 	Status   *Status    // nil = no filter
 	Span     SpanFilter // only traces with a span it describes
+	Attr     Attr       // Key "" = no filter
 	Cursor   *Cursor    // nil = first page
 	Limit    int        // caller should clamp to [1,200]; Store clamps too
 	// One range per Measure: Min <= measure < Max, 0 = no bound. An unknown
@@ -84,6 +85,11 @@ type TraceQuery struct {
 }
 
 type Range struct{ Min, Max float64 }
+
+// Attr matches a trace whose resource or any of whose spans' metadata has
+// Key with Value, compared as text, on its own: not on the span Span
+// describes.
+type Attr struct{ Key, Value string }
 
 // Measure is a per-trace magnitude: USD or input plus output tokens summed
 // over spans (unknown if none reports it), or seconds.

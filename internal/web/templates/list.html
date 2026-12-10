@@ -18,7 +18,7 @@
 </select></label>
 <label class="check"><input type="checkbox" name="failed" value="1"{{if .Form.Get "failed"}} checked{{end}}> That span failed</label>
 <button class="btn primary" type="submit">Search</button>
-<details class="disc hint"{{if .More}} open{{end}}><summary class="cap">More filters<span class="only-wide"> · status, period, span kind, tool, cost, duration, tokens</span> · how the search matches</summary>
+<details class="disc hint"{{if .More}} open{{end}}><summary class="cap">More filters<span class="only-wide"> · status, period, span kind, tool, attribute, cost, duration, tokens</span> · how the search matches</summary>
 <div class="filters-more">
 <label class="field"><span>Trace status</span><select class="in" id="f-status" name="status">
 <option value="">Any status</option>
@@ -34,10 +34,12 @@
 <option value="">Any tool</option>
 {{range .Tools}}<option{{if eq . ($.Form.Get "tool")}} selected{{end}}>{{.}}</option>{{end}}
 </select></label>
+<label class="field"><span>Attribute</span><input class="in" id="f-attr" name="attr" placeholder="key=value" value="{{.Form.Get "attr"}}"></label>
 {{range .RangeFields}}<div class="field"><span>{{.Label}}</span><span class="range"><input class="in" type="number" name="{{.Param}}_min" min="0" step="any" placeholder="from" aria-label="{{.Label}}, from" value="{{$.Form.Get (print .Param "_min")}}"><input class="in" type="number" name="{{.Param}}_max" min="0" step="any" placeholder="under" aria-label="{{.Label}}, under" value="{{$.Form.Get (print .Param "_max")}}"></span></div>{{end}}
 </div>
 <p class="cap mt">The search lists the traces with a span that holds every word, matched from its start: <code>err</code> finds <code>error</code>. <code>"exact phrase"</code> · <code>-excluded</code> · case and accents are ignored.</p>
 <p class="cap">The search words, model, kind, tool and “failed” describe one span together: <em>tool Bash, failed, holding “permission”</em> is one failed Bash call with that word, not three things somewhere in the trace.</p>
+<p class="cap">The attribute is a key the trace page shows in the trace's resource or in a span's Metadata, written whole (<code>deployment.environment=prod</code>), with exactly that value, compared as text. It matches on its own, not on the span the other filters describe.</p>
 </details>
 {{range $k := .Carried}}{{with $.Form.Get $k}}<input type="hidden" name="{{$k}}" value="{{.}}">{{end}}{{end}}
 </form>{{end}}
