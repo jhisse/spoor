@@ -47,7 +47,7 @@ OTEL_SERVICE_NAME=my-app</pre>
 <div class="panel-h"><h2 id="search-h">Search</h2><span class="cap">every word, inside the spans</span></div>
 <div class="panel-b">
 <p class="measure">The search box on the trace list finds the traces with one span that holds every word: prompts, outputs, tool arguments and results, errors and names. A word matches from its start (<code>err</code> finds <code>error</code>); <code>"exact phrase"</code> and <code>-excluded</code> work; case and accents are ignored. Each hit shows a snippet, and the trace page then walks the matching spans with <kbd>p</kbd> and <kbd>n</kbd>.</p>
-<p class="cap mt measure">The other filters describe the same span: <em>tool Bash, failed, holding “permission”</em> is one failed Bash call with that word.</p>
+<p class="cap mt measure">The model, kind, tool and “failed” filters describe the same span: <em>tool Bash, failed, holding “permission”</em> is one failed Bash call with that word. An attribute (<code>key=value</code>) matches on its own: a key the trace page shows in the trace's resource or in a span's Metadata, with exactly that value.</p>
 </div></section>
 
 <section class="panel" aria-labelledby="keys-h">

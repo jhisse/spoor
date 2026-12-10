@@ -1,10 +1,12 @@
 package web
 
 import (
+	"encoding/json"
 	"fmt"
 	"html"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -216,6 +218,54 @@ func TestListFromToFilterAndRedisplay(t *testing.T) {
 	}
 	if !strings.Contains(body, `value="2026-03-01T00:00"`) {
 		t.Errorf("expected the from value to re-render in the input, got: %s", body)
+	}
+}
+
+// ?attr=key=value keeps the traces whose resource or a span has it: split on
+// the first "=", shown as a chip and in its field; without "=" it is dropped.
+func TestListAttributeFilter(t *testing.T) {
+	s := newTestStore(t)
+	h := newTestHandlers(t, s)
+	at := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	for i, env := range []string{"prod", "dev"} {
+		tr := seedTrace(t, s, "trace-"+env, at.Add(time.Duration(i)*time.Second))
+		tr.Metadata = json.RawMessage(`{"resource":{"deployment.environment":"` + env + `"}}`)
+		if err := s.MergeTrace(t.Context(), tr, true); err != nil {
+			t.Fatalf("MergeTrace: %v", err)
+		}
+	}
+	seedTrace(t, s, "trace-eq", at.Add(2*time.Second))
+	sp := gen("trace-eq", "span-eq", nil, at.Add(2*time.Second), nil)
+	sp.Metadata = json.RawMessage(`{"filter":"a=b"}`)
+	insertSpans(t, s, sp)
+
+	const chip = `title="Remove this filter">attribute`
+	for _, tc := range []struct {
+		query, chip string
+		want        []string
+	}{
+		{"attr=" + url.QueryEscape("deployment.environment=prod"), chip + " deployment.environment=prod", []string{"trace-prod"}},
+		{"attr=" + url.QueryEscape("filter=a=b"), chip + " filter=a=b", []string{"trace-eq"}},
+		{"attr=deployment.environment", "", []string{"trace-prod", "trace-dev", "trace-eq"}},
+	} {
+		body := doList(t, h, tc.query).Body.String()
+		for _, id := range []string{"trace-prod", "trace-dev", "trace-eq"} {
+			if got, want := strings.Contains(body, id), slices.Contains(tc.want, id); got != want {
+				t.Errorf("?%s: %s listed = %v, want %v", tc.query, id, got, want)
+			}
+		}
+		if tc.chip == "" {
+			if strings.Contains(body, chip) {
+				t.Errorf("?%s: a malformed attr must not make a chip", tc.query)
+			}
+			continue
+		}
+		if !strings.Contains(body, tc.chip) || !strings.Contains(body, `<details class="disc hint" open>`) {
+			t.Errorf("?%s: want the chip %q and More filters open", tc.query, tc.chip)
+		}
+	}
+	if body := doList(t, h, "attr="+url.QueryEscape("deployment.environment=prod")).Body.String(); !strings.Contains(body, `value="deployment.environment=prod"`) {
+		t.Errorf("the attr value must re-render in its field")
 	}
 }
 

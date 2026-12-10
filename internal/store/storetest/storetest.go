@@ -31,6 +31,7 @@ func Run(t *testing.T, newStore func(t *testing.T) store.Store) {
 	t.Run("AdjacentTraces", func(t *testing.T) { testAdjacentTraces(t, newStore(t)) })
 	t.Run("QueryTracesPagination", func(t *testing.T) { testQueryTracesPagination(t, newStore(t)) })
 	t.Run("QueryTracesFilterComposition", func(t *testing.T) { testQueryTracesFilterComposition(t, newStore(t)) })
+	t.Run("QueryTracesAttribute", func(t *testing.T) { testQueryTracesAttribute(t, newStore(t)) })
 	t.Run("QueryTracesAggregatesModelsAndTokens", func(t *testing.T) { testQueryTracesAggregatesModelsAndTokens(t, newStore(t)) })
 	t.Run("GetTraceSummary", func(t *testing.T) { testGetTraceSummary(t, newStore(t)) })
 	t.Run("SpanAttributesRoundTrip", func(t *testing.T) { testSpanAttributesRoundTrip(t, newStore(t)) })
@@ -493,6 +494,58 @@ func testQueryTracesFilterComposition(t *testing.T, s store.Store) {
 	}
 	if len(byTime) != 2 {
 		t.Errorf("QueryTraces(from=%v) = %+v, want 2 matches (failed, other)", from, byTime)
+	}
+}
+
+// An attribute matches the trace's resource or any of its spans' metadata,
+// its value compared as text.
+func testQueryTracesAttribute(t *testing.T, s store.Store) {
+	ctx := context.Background()
+	base := time.Now()
+	for i, seed := range []struct{ id, resource, span string }{
+		{"a", `{"resource":{"deployment.environment":"prod"}}`, ""},
+		{"b", "", `{"user.id":"u1","retry":3,"stream":true}`},
+		{"c", `{"resource":{"deployment.environment":"dev"}}`, `{"user.id":"u2"}`},
+	} {
+		at := base.Add(time.Duration(i) * time.Second)
+		tr := newTrace("trace-"+seed.id, at)
+		tr.Service = &seed.id
+		if seed.resource != "" {
+			tr.Metadata = json.RawMessage(seed.resource)
+		}
+		if err := s.MergeTrace(ctx, tr, true); err != nil {
+			t.Fatalf("MergeTrace(%s): %v", seed.id, err)
+		}
+		sp := newSpan(tr.ID, seed.id, at)
+		if seed.span != "" {
+			sp.Metadata = json.RawMessage(seed.span)
+		}
+		if err := s.InsertSpan(ctx, sp); err != nil {
+			t.Fatalf("InsertSpan(%s): %v", seed.id, err)
+		}
+	}
+	for _, tc := range []struct {
+		q    store.TraceQuery
+		want string
+	}{
+		{store.TraceQuery{Attr: store.Attr{Key: "deployment.environment", Value: "prod"}}, "a"},
+		{store.TraceQuery{Attr: store.Attr{Key: "user.id", Value: "u1"}}, "b"},
+		{store.TraceQuery{Attr: store.Attr{Key: "retry", Value: "3"}}, "b"},
+		{store.TraceQuery{Attr: store.Attr{Key: "stream", Value: "true"}}, "b"},
+		{store.TraceQuery{Attr: store.Attr{Key: "user.id", Value: "u3"}}, ""},
+		{store.TraceQuery{Attr: store.Attr{Key: "deployment.environment", Value: "prod"}, Service: "c"}, ""},
+	} {
+		traces, _, err := s.QueryTraces(ctx, tc.q)
+		if err != nil {
+			t.Fatalf("QueryTraces(%+v): %v", tc.q, err)
+		}
+		var ids []string
+		for _, tr := range traces {
+			ids = append(ids, strings.TrimPrefix(tr.ID, "trace-"))
+		}
+		if got := strings.Join(ids, ","); got != tc.want {
+			t.Errorf("QueryTraces(%+v) = %q, want %q", tc.q, got, tc.want)
+		}
 	}
 }
 

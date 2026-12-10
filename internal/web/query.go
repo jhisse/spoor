@@ -23,6 +23,7 @@ type listParams struct {
 	To      *time.Time
 	Status  *store.Status
 	Span    store.SpanFilter
+	Attr    store.Attr
 	Ranges  map[store.Measure]store.Range
 	Heat    store.Measure // the heat map's measure; "" = not drawn
 	Cursor  *store.Cursor
@@ -41,6 +42,9 @@ func parseListParams(q url.Values) listParams {
 	}
 	if to, ok := parseDateTime(q.Get("to")); ok {
 		p.To = &to
+	}
+	if k, v, ok := strings.Cut(q.Get("attr"), "="); ok && strings.TrimSpace(k) != "" {
+		p.Attr = store.Attr{Key: strings.TrimSpace(k), Value: strings.TrimSpace(v)}
 	}
 	if status := store.Status(q.Get("status")); slices.Contains(statuses, status) {
 		p.Status = &status
@@ -66,11 +70,11 @@ func parseListParams(q url.Values) listParams {
 
 // more says a filter of the form's "More filters" group is set.
 func (p listParams) more() bool {
-	return p.Span.Kind != "" || p.Status != nil || len(p.Ranges) > 0 || p.From != nil || p.To != nil
+	return p.Span.Kind != "" || p.Status != nil || len(p.Ranges) > 0 || p.From != nil || p.To != nil || p.Attr.Key != ""
 }
 
 func (p listParams) query() store.TraceQuery {
-	q := store.TraceQuery{Service: p.Service, From: p.From, To: p.To, Status: p.Status, Span: p.Span, Ranges: p.Ranges, Cursor: p.Cursor, Limit: p.Limit}
+	q := store.TraceQuery{Service: p.Service, From: p.From, To: p.To, Status: p.Status, Span: p.Span, Attr: p.Attr, Ranges: p.Ranges, Cursor: p.Cursor, Limit: p.Limit}
 	if p.Odd {
 		q.Cursor, q.Limit = nil, maxLimit
 	}
@@ -153,6 +157,9 @@ func (p listParams) chips(u *url.URL) (chips []chip) {
 		if r, ok := p.Ranges[m]; ok {
 			add(string(m)+" "+heatScales[m].rangeText(r.Min, r.Max), heatScales[m].param+"_min", heatScales[m].param+"_max")
 		}
+	}
+	if p.Attr.Key != "" {
+		add("attribute "+p.Attr.Key+"="+p.Attr.Value, "attr")
 	}
 	if p.Service != "" {
 		add("service "+p.Service, "service")
