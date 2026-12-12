@@ -57,6 +57,8 @@ var goldenCaptures = []struct {
 			(6*4+180079*0.20+56824*5+1984*20)/1e6 + // opus 5.5 = 0.3598398
 			(270*2+138415*0.20+69587*2.50+27*10)/1e6, // sonnet 5 = 0.2024605
 		nil},
+	// claude-code-cost is not here: Claude Code 2.1.346 reports its own cost
+	// (TestClaudeCodeReportedCost).
 	{"openllmetry-anthropic-simple.pb", haiku45, (19*1 + 10*5) / 1e6, []string{"$0.00006900"}},
 	{"openllmetry-anthropic-tool-use.pb", haiku45, (583*1 + 56*5) / 1e6, []string{"$0.0009", "$0.00086300"}},
 	{"openllmetry-anthropic-tool-use-2.pb", haiku45, (623*1 + 92*5) / 1e6, []string{"$0.0011"}},

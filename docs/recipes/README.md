@@ -4,11 +4,11 @@ One page per sender: what you get, the configuration, what was tested, the known
 
 ## Tested with
 
-Every row was run on 2026-10-05, except Claude Code (2026-10-03), and has a capture in `testdata/`, except Copilot Chat in VS Code (read from stored rows of a real session). The model was the fake provider in `testdata/capture/`, which is also how to add a row, except for Claude Code and the `openllmetry-*` captures (real models). The eleven `chatbot-*` captures (real models through OpenRouter, `testdata/capture/chatbots.sh`) are not rows here: they are runs of `testdata/chatbots/`.
+Every row was run on 2026-10-05, except Claude Code (2026-10-03, and 2.1.346 on 2026-12-12), and has a capture in `testdata/`, except Copilot Chat in VS Code (read from stored rows of a real session). The model was the fake provider in `testdata/capture/`, which is also how to add a row, except for Claude Code and the `openllmetry-*` captures (real models). The eleven `chatbot-*` captures (real models through OpenRouter, `testdata/capture/chatbots.sh`) are not rows here: they are runs of `testdata/chatbots/`.
 
 | Sender | spoor shows | Missing |
 |---|---|---|
-| [Claude Code](claude-code.md) | tree, model, all token buckets, cost, sessions, tool output | messages on model calls (not exported) |
+| [Claude Code](claude-code.md) | tree, model, all token buckets, cost (Claude Code's own from 2.1.346), sessions, tool output | messages on model calls (not exported) |
 | [OpenInference](openinference.md): OpenAI | model, tokens with cache read and reasoning, cost, messages, tool calls, session, errors | the model on a failed call |
 | [OpenInference](openinference.md): Anthropic | the same, with cache write | |
 | [OpenInference](openinference.md): LangChain | the same, plus the graph's chain and tool spans | |

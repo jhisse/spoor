@@ -90,8 +90,8 @@ func TestDemoOneCommandShowsTracesAndASession(t *testing.T) {
 	waitFor200(t, client, "http://"+ingestAddr+"/healthz")
 
 	list := getBody(t, client, "http://"+httpAddr+"/")
-	if n := strings.Count(list, `<a class="rowlink name" href="/traces/`); n != 21 {
-		t.Errorf("trace list shows %d traces, want the 21 captures", n)
+	if n := strings.Count(list, `<a class="rowlink name" href="/traces/`); n != 22 {
+		t.Errorf("trace list shows %d traces, want the 22 captures", n)
 	}
 	for _, want := range []string{".kickoff", "anthropic.chat", "claude_code.interaction", "now"} {
 		if !strings.Contains(list, want) {
@@ -109,8 +109,8 @@ func TestDemoOneCommandShowsTracesAndASession(t *testing.T) {
 			t.Errorf("POST %s: status %d, want 200", path, status)
 		}
 	}
-	if n := strings.Count(getBody(t, client, "http://"+httpAddr+"/"), `<a class="rowlink name" href="/traces/`); n != 22 {
-		t.Errorf("after sending the sample, the list shows %d traces, want 22", n)
+	if n := strings.Count(getBody(t, client, "http://"+httpAddr+"/"), `<a class="rowlink name" href="/traces/`); n != 23 {
+		t.Errorf("after sending the sample, the list shows %d traces, want 23", n)
 	}
 
 	_ = cmd.Process.Signal(syscall.SIGTERM)

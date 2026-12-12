@@ -1,6 +1,6 @@
 # The captures
 
-55 OTLP trace exports, each as the bytes a sender posted (`.pb`, an `ExportTraceServiceRequest`) and the same request decoded (`.json`, OTLP/JSON, for reading and for `grep`). spoor's translation and page tests run on them, and `spoor demo` loads the ones `embed.go` names.
+58 OTLP trace exports, each as the bytes a sender posted (`.pb`, an `ExportTraceServiceRequest`) and the same request decoded (`.json`, OTLP/JSON, for reading and for `grep`). spoor's translation and page tests run on them, and `spoor demo` loads the ones `embed.go` names.
 
 They are useful outside spoor too: each file is what one version of one instrumentation really puts on the wire, and the dialects disagree on the names of the model, the token counts, the cache counts and the messages. MIT, like the rest of the repository ([LICENSE](../LICENSE)).
 
@@ -9,6 +9,7 @@ They are useful outside spoor too: each file is what one version of one instrume
 | Files | Made with | Model |
 |---|---|---|
 | `claude-code-simple`, `claude-code-tool-read` | Claude Code 2.1.287, `claude -p` | real |
+| `claude-code-cost` | Claude Code 2.1.346, `claude -p` | real |
 | `claude-code-interactive-*` | interactive Claude Code turns rebuilt from stored rows, every free-text value replaced. Not wire captures | real |
 | `openllmetry-*` | OpenLLMetry 0.36.1 (the flattened `gen_ai.prompt.N.*` form) | real, Anthropic and OpenRouter |
 | `chatbot-*` | the bots in [`chatbots/`](chatbots/README.md), run by `capture/chatbots.sh` | real, through OpenRouter |
@@ -26,6 +27,7 @@ One scenario is one trace. `plain` is a single call, `tool` a call that uses a t
 | `claude-code-tool-read` | the same | `claude-haiku-4-5-20251001` | 7 |
 | `claude-code-interactive-tools` | the same | `claude-opus-5-5[1m]`, `claude-sonnet-5[1m]`, `claude-haiku-4-5-20251001` | 20 |
 | `claude-code-interactive-parallel` | the same | `claude-opus-5-5[1m]`, `claude-sonnet-5[1m]` | 17 |
+| `claude-code-cost` | the same | `claude-opus-5-5` | 2 |
 | `openinference-openai-{plain,tool,error}` | `openinference.instrumentation.openai` 0.1.63 | `gpt-4o-mini` | 1, 3, 1 |
 | `openinference-anthropic-{plain,tool,error}` | `openinference.instrumentation.anthropic` 3.0.1 | `claude-haiku-4-5` | 1, 3, 1 |
 | `openinference-langchain-tool` | `openinference.instrumentation.langchain` 0.1.78 | `gpt-4o-mini` | 7 |

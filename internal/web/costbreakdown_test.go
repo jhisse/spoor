@@ -114,8 +114,10 @@ func TestCostBreakdownClosesOnEveryRealCapture(t *testing.T) {
 				continue
 			}
 			closed++
-			// LiteLLM reports its own cost and no cache split: the two differ.
-			if reported := strings.HasPrefix(filepath.Base(f), "litellm"); c.Differs() != reported || c.Reported != reported {
+			// LiteLLM and Claude Code from 2.1.346 report their own cost, which
+			// may or may not be today's table; every other cost closes.
+			base := filepath.Base(f)
+			if reported := strings.HasPrefix(base, "litellm") || base == "claude-code-cost.pb"; c.Reported != reported || (!reported && c.Differs()) {
 				t.Errorf("%s %s: stored %v, breakdown %+v", filepath.Base(f), sp.Name, *sp.CostUSD, c)
 			}
 		}
@@ -146,6 +148,9 @@ func TestDetailCostBreakdownStates(t *testing.T) {
 		// Same dollars, but the recorded row and fingerprint are not today's: still said.
 		{"old-row", model, &closing, "", []string{"Priced with an older table", "The stored cost came from the row <code>claude-haiku-4-5</code>"}, "The sum matches"},
 		{"reported", model, ptr(0.5), `{"spoor.cost_usd":0.5}`, []string{"reported by the SDK", usd(0.5), "by the table it would be " + usd(closing)}, "The sum matches"},
+		// Stored before spoor read Claude Code's cost_usd: spoor priced it, so
+		// it is spoor's cost, ranged, until `spoor reprice` applies the value.
+		{"reported-later", model, &closing, `{"cost_usd":0.7}`, []string{"The sum matches the cost stored", "the trace does not say whether cache writes were 5-minute or 1-hour"}, "reported by the SDK"},
 		{"fast", model, &closing, `{"speed":"fast"}`, []string{"Fast mode. Priced at the standard rate"}, "above 200k"},
 		{"never-stored", model, nil, "", []string{"No cost was stored at ingestion", "= " + usd(closing)}, "The sum matches"},
 		{"unpriced", "nobody/unknown-model", nil, "", []string{"<b>nobody/unknown-model</b> has no price in the table", `href="/blind-spots"`}, ">sum<"},
@@ -158,6 +163,9 @@ func TestDetailCostBreakdownStates(t *testing.T) {
 		}
 		if tc.id == "old-row" {
 			sp.PricePattern, sp.PriceFingerprint = ptr("claude-haiku-4-5"), ptr("0badf00d")
+		}
+		if tc.id == "reported-later" {
+			sp.PricePattern, sp.PriceFingerprint = &row.ModelPattern, ptr(row.Fingerprint())
 		}
 		insertSpans(t, s, sp)
 		body := doDetailQuery(t, h, tr.ID, "span="+tc.id).Body.String()

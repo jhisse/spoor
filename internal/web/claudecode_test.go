@@ -44,3 +44,29 @@ func TestClaudeCodeCaptureRendersUsageCostAndSession(t *testing.T) {
 		t.Error("session replay should link the interaction's trace")
 	}
 }
+
+// Claude Code 2.1.346 reports each model call's cost, at the cache lifetime
+// it used (claude-code-cost: 0.059987, a 1-hour write). It is stored as
+// sent, so no page ranges it or marks it ~.
+func TestClaudeCodeReportedCostIsNotRanged(t *testing.T) {
+	s := newTestStore(t)
+	h := newTestHandlers(t, s)
+	ingestCapture(t, s, "claude-code-cost.pb")
+	tr, _ := onlyTrace(t, s)
+	list := doList(t, h, "").Body.String()
+	detail := doDetailQuery(t, h, tr.ID, "span=b3956df9c7d5accc").Body.String()
+	for page, body := range map[string]string{"list": list, "trace": detail} {
+		if strings.Contains(body, "–$") || strings.Contains(body, ">~</span>") {
+			t.Errorf("%s page ranges the reported cost or marks it ~", page)
+		}
+	}
+	if !strings.Contains(listCount(list), "$0.0600") {
+		t.Errorf("count line %q, want the reported $0.0600", listCount(list))
+	}
+	if !strings.Contains(detail, "$0.05998700") || !strings.Contains(detail, "reported by the SDK") {
+		t.Error("span panel does not show the cost as reported by the SDK")
+	}
+	if strings.Contains(detail, "the trace does not say whether cache writes were 5-minute or 1-hour") {
+		t.Error("span panel ranges a cost the sender reported")
+	}
+}
