@@ -68,7 +68,7 @@ Without Docker, download the archive for your system from the [Releases page](ht
 ./spoor demo          # spoor.exe demo on Windows
 ```
 
-`spoor demo` loads 21 traces from real sessions (Claude Code turns, a CrewAI crew, a LangGraph tool loop, multi-turn sessions), starts on loopback and prints the URL to open and a `curl` line that sends one more trace. The database is a temporary file removed on exit; `--db <path>` keeps it. If port 8080 or 4318 is taken, a free one is used.
+`spoor demo` loads 22 traces from real sessions (Claude Code turns, a CrewAI crew, a LangGraph tool loop, multi-turn sessions), starts on loopback and prints the URL to open and a `curl` line that sends one more trace. The database is a temporary file removed on exit; `--db <path>` keeps it. If port 8080 or 4318 is taken, a free one is used.
 
 ## Send traces
 
@@ -215,7 +215,7 @@ sqlite3 spoor.db ".backup backup.db"       # or: sqlite3 spoor.db "VACUUM INTO '
 
 **Logs.** Text lines on standard error. A request that failed inside spoor is logged at level `error`: `internal error` for a UI request answered 500, `storage unavailable` for an ingest request answered 503 (OTLP senders retry 503). `GET /healthz` on either port answers 200 while the database is reachable.
 
-**Prices.** A span's cost is calculated when it is ingested, from a price table that ships in the binary ([NOTICE](NOTICE)); spoor does not read the `model_prices` table in the file. `serve` logs how many stored spans were priced with older rows and `spoor reprice` recalculates them; run `spoor reprice --dry-run` first. A cost the sender reported itself is left alone. The Help page says the day of the newest price in the table, and a span's cost breakdown the day its row was last updated.
+**Prices.** A span's cost is calculated when it is ingested, from a price table that ships in the binary ([NOTICE](NOTICE)); spoor does not read the `model_prices` table in the file. `serve` logs how many stored spans were priced with older rows and `spoor reprice` recalculates them; run `spoor reprice --dry-run` first. A cost the sender reported itself is kept as sent, and `spoor reprice` applies one stored before spoor read it. The Help page says the day of the newest price in the table, and a span's cost breakdown the day its row was last updated.
 
 </details>
 

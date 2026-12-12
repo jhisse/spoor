@@ -66,8 +66,8 @@ func TestLoadDemoMakesEveryCaptureRecent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("QueryTraces: %v", err)
 	}
-	if n != 21 || len(traces) != n {
-		t.Fatalf("LoadDemo reported %d traces, store has %d, want 21 of each", n, len(traces))
+	if n != 22 || len(traces) != n {
+		t.Fatalf("LoadDemo reported %d traces, store has %d, want 22 of each", n, len(traces))
 	}
 	if newest := traces[0].EndedAt; !newest.Equal(now.Truncate(time.Nanosecond)) {
 		t.Errorf("newest trace ends at %v, want exactly now (%v)", newest, now)
@@ -99,10 +99,10 @@ func TestLoadDemoGroupsMultiTurnCapturesIntoSessions(t *testing.T) {
 			t.Errorf("session %q has %d traces, want 2 (all sessions: %v)", id, got[id], got)
 		}
 	}
-	// Plus the captures that carry their own session id: Claude Code (3
+	// Plus the captures that carry their own session id: Claude Code (4
 	// sessions), the OpenAI Agents SDK and Pydantic AI.
-	if len(sessions) != 7 {
-		t.Errorf("got %d sessions, want the 2 multi-turn pairs and 5 sent by the SDK: %v", len(sessions), got)
+	if len(sessions) != 8 {
+		t.Errorf("got %d sessions, want the 2 multi-turn pairs and 6 sent by the SDK: %v", len(sessions), got)
 	}
 
 	// Turn 1 must precede turn 2 inside a session.

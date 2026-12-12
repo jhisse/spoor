@@ -107,6 +107,7 @@ func TestRepriceLeavesReportedAndIncalculableCostsAlone(t *testing.T) {
 	for name, sp := range map[string]store.Span{
 		"llm.cost.total reported": {Model: ptr("claude-sonnet-5"), InputTokens: ptr(int64(10)), CostUSD: ptr(0.5), Metadata: []byte(`{"llm.cost.total": 0.5}`)},
 		"spoor.cost_usd reported": {Model: ptr("claude-sonnet-5"), InputTokens: ptr(int64(10)), CostUSD: ptr(0.5), Metadata: []byte(`{"spoor.cost_usd": 0.5}`)},
+		"cost_usd reported":       {Model: ptr("claude-sonnet-5"), InputTokens: ptr(int64(10)), CostUSD: ptr(0.5), Metadata: []byte(`{"cost_usd": 0.5}`)},
 		"no price for the model":  {Model: ptr("unknown-model"), InputTokens: ptr(int64(10)), CostUSD: ptr(0.5)},
 		"no model, no metadata":   {CostUSD: ptr(0.5)},
 	} {
@@ -116,6 +117,28 @@ func TestRepriceLeavesReportedAndIncalculableCostsAlone(t *testing.T) {
 	}
 	if got := Reprice(repricePrices, store.Span{Model: ptr("unknown-model"), InputTokens: ptr(int64(10))}); got.CostUSD != nil {
 		t.Errorf("unpriced model: CostUSD = %v, want nil (unknown stays unknown)", *got.CostUSD)
+	}
+}
+
+// A call stored before spoor read its sender's cost attribute (Claude Code's
+// cost_usd) carries spoor's own cost and price row: it is spoor's until
+// Reprice applies the reported value, which then stays.
+func TestRepriceAppliesACostReportedAfterIngest(t *testing.T) {
+	stored := store.Span{Model: ptr("claude-sonnet-5"), InputTokens: ptr(int64(10)), CostUSD: ptr(0.4),
+		PricePattern: ptr("^claude-sonnet-5$"), PriceFingerprint: ptr("x"), Metadata: []byte(`{"cost_usd": 0.7}`)}
+	if CostReported(stored) {
+		t.Error("before Reprice: CostReported = true, want false (spoor priced the stored cost)")
+	}
+	got := Reprice(repricePrices, stored)
+	if store.Deref(got.CostUSD) != 0.7 || got.PricePattern != nil || got.PriceFingerprint != nil {
+		t.Errorf("Reprice: cost %v, pattern %q, fingerprint %q; want the reported 0.7 and no price row",
+			store.Deref(got.CostUSD), store.Deref(got.PricePattern), store.Deref(got.PriceFingerprint))
+	}
+	if !CostReported(got) {
+		t.Error("after Reprice: CostReported = false, want true")
+	}
+	if again := Reprice(repricePrices, got); !reflect.DeepEqual(again, got) {
+		t.Errorf("second Reprice changed the span: %+v", again)
 	}
 }
 

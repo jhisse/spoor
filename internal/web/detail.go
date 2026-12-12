@@ -99,8 +99,8 @@ func computeTraceTotals(spans []store.Span, roots []*SpanNode, prices []store.Mo
 }
 
 // writeAt1h is what n's cost would add had every cache write under it been
-// kept 1 hour instead of 5 minutes. No trace says which lifetime a sender
-// asked for (Claude Code keeps its main conversation 1 hour), so the header
+// kept 1 hour instead of 5 minutes. spoor reads no cache lifetime from a
+// trace (Claude Code keeps its main conversation 1 hour), so the header
 // states both. It counts the way rollUp counts cost: a node whose children
 // carry a cost stands for them.
 func writeAt1h(n *SpanNode, prices []store.ModelPrice) (extra float64) {

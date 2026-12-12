@@ -10,13 +10,15 @@ import (
 // as in testdata/claude-code-*.pb. Its model-call spans carry gen_ai.system
 // and gen_ai.request.model, so kind and model need nothing here; its usage
 // has un-namespaced names (the bare keys at the end of the token key lists,
-// plus input_tokens below), no cost attribute, and session.id on every span.
-// From 2.1.300 it also sends the GenAI conventions' attributes, such as
-// gen_ai.provider.name on every span, the tool phases included.
+// plus input_tokens below), and session.id on every span. From 2.1.300 it
+// also sends the GenAI conventions' attributes, such as gen_ai.provider.name
+// on every span, the tool phases included; from 2.1.346 its own cost_usd on
+// each model call, a reported cost (reportedCostKeys).
 
 // spanTypeKinds maps Claude Code's span.type to a kind, for the spans the
-// GenAI conventions say nothing about: before 2.1.300 (testdata/claude-code-*
-// are 2.1.287) the interaction and tool spans carry no gen_ai.operation.name.
+// GenAI conventions say nothing about: before 2.1.300 (claude-code-simple and
+// claude-code-tool-read in testdata/ are 2.1.287) the interaction and tool
+// spans carry no gen_ai.operation.name.
 // 2.1.300 sends it: this map can go once earlier releases no longer need
 // support.
 // tool.execution and tool.blocked_on_user are phases of the tool span above

@@ -24,8 +24,9 @@ var (
 	cacheWriteKeys  = []string{"gen_ai.usage.cache_write.input_tokens", "gen_ai.usage.cache_creation.input_tokens", "gen_ai.usage.cache_creation_input_tokens", "llm.token_count.prompt_details.cache_write", "cache_creation_tokens"}
 	reasoningKeys   = []string{"gen_ai.usage.reasoning.output_tokens", "gen_ai.usage.reasoning_tokens", "gen_ai.usage.details.reasoning_tokens", "llm.token_count.completion_details.reasoning"}
 	sessionIDKeys   = []string{"session.id", "thread_id", "conversation_id", "gen_ai.conversation.id", "traceloop.association.properties.session_id"}
-	// A cost the sender reports replaces spoor's own calculation.
-	reportedCostKeys = []string{reservedCostAttr, "llm.cost.total", "gen_ai.cost.total_cost"}
+	// A cost the sender reports replaces spoor's own calculation. cost_usd is
+	// Claude Code's, from 2.1.346.
+	reportedCostKeys = []string{reservedCostAttr, "llm.cost.total", "gen_ai.cost.total_cost", "cost_usd"}
 )
 
 // operationKinds maps gen_ai.operation.name to a span kind. A value not
@@ -122,20 +123,25 @@ func fillTokens(s *store.Span, attrs map[string]string) {
 }
 
 // Reprice recalculates a stored span's cost from prices. A cost the sender
-// reported is left alone, and so is one that can no longer be calculated:
-// repricing never turns a known cost into an unknown one.
+// reported is applied as sent, also to a span stored before spoor read its
+// attribute; one that can no longer be calculated is left alone: repricing
+// never turns a known cost into an unknown one.
 func Reprice(prices []store.ModelPrice, s store.Span) store.Span {
-	if !CostReported(s) {
-		priceSpan(prices, &s)
+	if v, ok := firstFloat64(storedAttrs(s), reportedCostKeys...); ok {
+		s.CostUSD, s.PricePattern, s.PriceFingerprint = &v, nil, nil
+		return s
 	}
+	priceSpan(prices, &s)
 	return s
 }
 
 // CostReported says whether the sender reported s's cost itself, so spoor did
-// not calculate it. Read from the stored metadata: it needs no column.
+// not calculate it. Read from the stored metadata: it needs no column. A
+// price row on s means spoor priced the stored cost, as on a span stored
+// before spoor read its sender's attribute, until Reprice applies it.
 func CostReported(s store.Span) bool {
 	_, reported := firstFloat64(storedAttrs(s), reportedCostKeys...)
-	return reported
+	return reported && s.PricePattern == nil
 }
 
 // FinishReasons is why a stored model call stopped, as reported on the

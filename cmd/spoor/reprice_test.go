@@ -46,6 +46,15 @@ func TestRepriceDryRunThenReal(t *testing.T) {
 			}
 		}
 	}
+	// Stored before spoor read Claude Code's cost_usd: spoor's cost and row,
+	// and the sender's figure in metadata, which reprice applies.
+	haiku, _ := store.MatchModelPrice(store.Prices(), "claude-haiku-4-5")
+	lateModel, stale := "claude-haiku-4-5", 0.4
+	if err := st.InsertSpan(ctx, store.Span{TraceID: "mine", ID: "late", Kind: store.SpanKindGeneration, StartedAt: now, EndedAt: now,
+		Status: store.StatusOK, CreatedAt: now, Model: &lateModel, InputTokens: &in, OutputTokens: &out,
+		CostUSD: &stale, PricePattern: &haiku.ModelPattern, Metadata: []byte(`{"cost_usd": 0.7}`)}); err != nil {
+		t.Fatalf("InsertSpan: %v", err)
+	}
 	run := func(args ...string) string {
 		t.Helper()
 		out, err := spoorReprice(t, dbPath, args...)
@@ -71,18 +80,19 @@ func TestRepriceDryRunThenReal(t *testing.T) {
 		return strings.Join(names, " ")
 	}
 	window := "--from=" + now.Add(-time.Hour).Format(time.RFC3339)
-	const reportedOnly = "mine/kept(cache 0) other/kept(cache 0)"
+	const every = "mine/kept(cache 0) mine/late(cache 0) mine/old(cache 0) mine/unpriced(cache 900) other/kept(cache 0) other/old(cache 0) other/unpriced(cache 900)"
 
 	for _, step := range []struct {
 		args                   []string
 		wantOutput, wantPriced string
 	}{
-		{[]string{"--service=mine", window, "--dry-run"}, "1 of 2 spans would change", reportedOnly},
-		{[]string{"--service=mine", window}, "1 of 2 spans changed; total cost $0.500000 -> $0.500", "mine/kept(cache 0) mine/unpriced(cache 900) other/kept(cache 0)"},
+		{[]string{"--service=mine", window, "--dry-run"}, "2 of 3 spans would change", "mine/kept(cache 0) mine/late(cache 0) other/kept(cache 0)"},
 		// By model: how many spans, the dollars, and the price row before and after.
-		{nil, "3 of 6 spans changed; total cost $1.000480 -> $1.005160\n  claude-sonnet-5: 3 spans, $0.000000 -> $0.004680; price row: no recorded row -> (?i)^((anthropic\\/)?claude-sonnet-5|", "mine/kept(cache 0) mine/old(cache 0) mine/unpriced(cache 900) other/kept(cache 0) other/old(cache 0) other/unpriced(cache 900)"},
+		{[]string{"--service=mine", window}, "2 of 3 spans changed; total cost $0.900000 -> $1.200480\n  claude-haiku-4-5: 1 spans, $0.400000 -> $0.700000; price row: " + haiku.ModelPattern + " -> reported by the sender\n",
+			"mine/kept(cache 0) mine/late(cache 0) mine/unpriced(cache 900) other/kept(cache 0)"},
+		{nil, "3 of 7 spans changed; total cost $1.700480 -> $1.705160\n  claude-sonnet-5: 3 spans, $0.000000 -> $0.004680; price row: no recorded row -> (?i)^((anthropic\\/)?claude-sonnet-5|", every},
 		// Idempotent: a second run over the same table changes nothing and lists no model.
-		{nil, "0 of 6 spans changed; total cost $1.005160 -> $1.005160\n\x00", "mine/kept(cache 0) mine/old(cache 0) mine/unpriced(cache 900) other/kept(cache 0) other/old(cache 0) other/unpriced(cache 900)"},
+		{nil, "0 of 7 spans changed; total cost $1.705160 -> $1.705160\n\x00", every},
 	} {
 		if got := run(step.args...) + "\x00"; !strings.Contains(got, step.wantOutput) { // \x00 marks the end of the output
 			t.Errorf("reprice %v printed %q, want it to contain %q", step.args, got, step.wantOutput)
@@ -205,14 +215,14 @@ func TestRepriceDryRunWritesNothing(t *testing.T) {
 	}
 }
 
-// The help names every attribute whose cost reprice leaves alone
-// (otlp.CostReported).
+// The help names every attribute whose cost reprice applies as sent
+// (otlp.Reprice).
 func TestRepriceHelpNamesEveryReportedCost(t *testing.T) {
 	out, err := spoorReprice(t, "", "-h")
 	if err != nil {
 		t.Fatalf("reprice -h: %v\n%s", err, out)
 	}
-	for _, key := range []string{"spoor.cost_usd", "llm.cost.total", "gen_ai.cost.total_cost"} {
+	for _, key := range []string{"spoor.cost_usd", "llm.cost.total", "gen_ai.cost.total_cost", "Claude Code's cost_usd"} {
 		if !strings.Contains(out, key) {
 			t.Errorf("reprice -h does not name %s:\n%s", key, out)
 		}

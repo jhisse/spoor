@@ -34,6 +34,23 @@ func postCapture(t *testing.T, name string) (store.Trace, map[string]store.Span)
 	return tr, byID
 }
 
+// Claude Code 2.1.346, `claude -p`: one model call that wrote its prompt to
+// a 1-hour cache and reports its own cost, 0.059987, which is
+// (2×$4 + 12,015×$0.20 + 7,187×$8 + 4×$20)/M at the 1-hour write rate.
+// spoor stores it as sent, with no price row.
+func TestClaudeCodeReportedCost(t *testing.T) {
+	_, spans := postCapture(t, "claude-code-cost")
+	call := spans["b3956df9c7d5accc"]
+	if store.Deref(call.CostUSD) != 0.059987 || call.PricePattern != nil || call.PriceFingerprint != nil {
+		t.Errorf("cost %v, pattern %q, fingerprint %q; want the reported 0.059987 and no price row",
+			store.Deref(call.CostUSD), store.Deref(call.PricePattern), store.Deref(call.PriceFingerprint))
+	}
+	wantTokens(t, "cache write", call.CacheWriteTokens, 7187)
+	if !CostReported(call) {
+		t.Error("CostReported = false, want true")
+	}
+}
+
 // Claude Code 2.1.287, `claude -p` reading one file: an interaction with
 // three model calls and one tool call, exported in two batches.
 func TestClaudeCodeRealToolReadCapture(t *testing.T) {
@@ -122,11 +139,10 @@ func TestBareInputTokensAreAlwaysDisjoint(t *testing.T) {
 
 // From 2.1.300 Claude Code sends gen_ai.provider.name on every span, the tool
 // phases included. The phases' attributes are those of real stored spans of
-// such a release (identifiers replaced); the model call's model key is
-// assumed to be gen_ai.request.model, as in 2.1.287, since a stored span
-// keeps no consumed key in its metadata. Until a capture of such a release
-// is in testdata/: the phases stay generic and keep their phase, the model
-// call stays one.
+// such a release (identifiers replaced), since no capture in testdata/ has a
+// tool call of one; the model call's model key is gen_ai.request.model, as
+// claude-code-cost (2.1.346) sends it. The phases stay generic and keep their
+// phase, the model call stays one.
 func TestClaudeCodeProviderOnEverySpan(t *testing.T) {
 	common := map[string]string{
 		"gen_ai.provider.name":   "anthropic",
