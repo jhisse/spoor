@@ -197,8 +197,8 @@ func TestCostWithoutCacheCountsIsMarked(t *testing.T) {
 	ingestCapture(t, s, "openllmetry-openai-openrouter-simple.pb")
 	ingestCapture(t, s, "claude-code-simple.pb")
 	list := doList(t, h, "").Body.String()
-	if n := strings.Count(list, `>~</span>`); n != 1 {
-		t.Errorf("list marks %d costs, want 1 (the capture without cache counts)", n)
+	if n := strings.Count(list, `>~</span>`); n != 2 {
+		t.Errorf("list marks %d costs, want 2 (the capture without cache counts, and the total)", n)
 	}
 	traces, _, err := s.QueryTraces(t.Context(), store.TraceQuery{})
 	if err != nil {

@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"html/template"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/jhisse/spoor/internal/store"
@@ -29,7 +31,8 @@ type listPageData struct {
 	Odd       bool   // the furthest-from-typical order is on
 	OddURL    string // flips Odd's current state
 	oddView
-	Meter     *costMeter // under Live, the spending rate of the last meterWindow
+	Meter     *costMeter  // under Live, the spending rate of the last meterWindow
+	Totals    *listTotals // every trace the filters match; nil when none does
 	Live      bool
 	ToggleURL string // flips Live's current state; the toggle button's href
 	PollURL   string // same live view, cursor-less; hx-trigger re-fetches this so a swapped-in #trace-list keeps polling
@@ -83,9 +86,9 @@ func (h *Handlers) List(w http.ResponseWriter, r *http.Request) {
 	if err == nil && p.Live {
 		data.Meter, err = h.meter(ctx, query)
 	}
-	if err == nil { // the histogram covers the whole filtered set, not just this page
+	if err == nil { // the histogram and the totals cover the whole filtered set, not just this page
 		var total int64
-		data.Histogram, total, err = h.overview(ctx, r.URL, query, p.Heat)
+		data.Histogram, total, data.Totals, err = h.overview(ctx, r.URL, query, p.Heat)
 		data.Total = commas(total)
 	}
 	poll := r.Header.Get("HX-Target") == "trace-results" // the live poll keeps only the results, not the form
@@ -143,15 +146,36 @@ type costMeter struct {
 const meterWindow = 10 * time.Minute
 
 func (h *Handlers) meter(ctx context.Context, q store.TraceQuery) (*costMeter, error) {
-	w, err := h.Store.CostSince(ctx, q, time.Now().Add(-meterWindow))
+	since := time.Now().Add(-meterWindow)
+	q.From = &since
+	w, err := h.Store.TraceTotals(ctx, q)
 	if err != nil {
 		return nil, err
 	}
 	m := &costMeter{Traces: w.Traces, Uncosted: w.Uncosted}
-	if w.Traces > w.Uncosted {
-		m.Rate = usd4(w.USD*float64(time.Hour/meterWindow)) + "/h"
+	if w.CostUSD != nil {
+		m.Rate = usd4(*w.CostUSD*float64(time.Hour/meterWindow)) + "/h"
 	}
 	return m, nil
+}
+
+// listTotals is the count line's sum, with the top of its cost range.
+type listTotals struct {
+	store.TraceTotals
+	CostUpper *float64
+}
+
+func (h *Handlers) totals(ctx context.Context, q store.TraceQuery) (*listTotals, error) {
+	t, err := h.Store.TraceTotals(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	var writes []store.Span // one per price pattern, which is all spanAt1h reads; sorted, so the sum is the same each time
+	for _, pattern := range slices.Sorted(maps.Keys(t.CacheWrites)) {
+		tokens := t.CacheWrites[pattern]
+		writes = append(writes, store.Span{PricePattern: &pattern, CacheWriteTokens: &tokens})
+	}
+	return &listTotals{t, costUpper(t.CostUSD, writes, store.Prices())}, nil
 }
 
 // rowText reads the text beside the rows: the spans the span filters
