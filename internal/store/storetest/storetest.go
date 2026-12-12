@@ -48,7 +48,7 @@ func Run(t *testing.T, newStore func(t *testing.T) store.Store) {
 	t.Run("TraceHeatmap", func(t *testing.T) { testTraceHeatmap(t, newStore(t)) })
 	t.Run("ListGenerationModels", func(t *testing.T) { testListGenerationModels(t, newStore(t)) })
 	t.Run("BlindSpots", func(t *testing.T) { testBlindSpots(t, newStore(t)) })
-	t.Run("CostSince", func(t *testing.T) { testCostSince(t, newStore(t)) })
+	t.Run("TraceTotals", func(t *testing.T) { testTraceTotals(t, newStore(t)) })
 	t.Run("ComparableSpans", func(t *testing.T) { testComparableSpans(t, newStore(t)) })
 	t.Run("MergeTrace", func(t *testing.T) { testMergeTrace(t, newStore(t)) })
 	t.Run("MergeTraceConcurrent", func(t *testing.T) { testMergeTraceConcurrent(t, newStore(t)) })
@@ -1360,11 +1360,38 @@ func testBlindSpots(t *testing.T, s store.Store) {
 	}
 }
 
-// The window keeps the query's filters, sums every costed span of the traces
-// started inside it, and counts the traces that have no cost at all.
-func testCostSince(t *testing.T, s store.Store) {
+// The totals keep the query's filters, sum every span of the traces it
+// describes, and count the traces that have no cost at all and the model
+// calls with none in the others; the cache writes are summed by price
+// pattern for the 1-hour range.
+func testTraceTotals(t *testing.T, s store.Store) {
 	ctx := context.Background()
-	now, svc, cost := time.Now(), "svc", 0.25
+	now, svc := time.Now(), "svc"
+	seedTraceTotals(t, s, now, svc)
+	half, all := 0.5, 1.5
+	since, longAgo := now.Add(-10*time.Minute), now.Add(-2*time.Hour)
+	for _, tc := range []struct {
+		q    store.TraceQuery
+		want store.TraceTotals
+	}{
+		{store.TraceQuery{Service: svc, From: &since}, store.TraceTotals{Traces: 2, Uncosted: 1, CostUSD: &half,
+			InputTokens: 160, OutputTokens: 10, CacheUnknown: 1, Unpriced: 1, CacheWrites: map[string]int64{"p1": 40}}},
+		{store.TraceQuery{From: &longAgo}, store.TraceTotals{Traces: 4, Uncosted: 1, CostUSD: &all,
+			InputTokens: 160, OutputTokens: 10, CacheUnknown: 1, Unpriced: 1, CacheWrites: map[string]int64{"p1": 40}}},
+		{store.TraceQuery{Service: "none"}, store.TraceTotals{CacheWrites: map[string]int64{}}},
+	} {
+		if got, err := s.TraceTotals(ctx, tc.q); err != nil || !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("TraceTotals(%+v) = %+v, %v; want %+v", tc.q, got, err, tc.want)
+		}
+	}
+}
+
+// seedTraceTotals writes four traces of two spans, three costed: in "new",
+// one priced call with a cache write and one priced with no cache count.
+func seedTraceTotals(t *testing.T, s store.Store, now time.Time, svc string) {
+	ctx := context.Background()
+	cost, p1 := 0.25, "p1"
+	in, out, writes, uncachedIn := int64(100), int64(10), int64(40), int64(50)
 	for _, tr := range []struct {
 		id  string
 		at  time.Time
@@ -1380,17 +1407,30 @@ func testCostSince(t *testing.T, s store.Store) {
 			if tr.id != "free" {
 				sp.CostUSD = &cost
 			}
+			if tr.id == "new" && sid == "a" {
+				sp.PricePattern, sp.InputTokens, sp.OutputTokens, sp.CacheWriteTokens = &p1, &in, &out, &writes
+			}
+			if tr.id == "new" && sid == "b" { // priced with no cache count
+				sp.PricePattern, sp.InputTokens = &p1, &uncachedIn
+			}
 			if err := s.InsertSpan(ctx, sp); err != nil {
 				t.Fatalf("InsertSpan: %v", err)
 			}
 		}
 	}
-	got, err := s.CostSince(ctx, store.TraceQuery{Service: svc}, now.Add(-10*time.Minute))
-	if err != nil || got != (store.CostWindow{USD: 0.5, Traces: 2, Uncosted: 1}) {
-		t.Errorf("CostSince(svc, 10 min) = %+v, %v; want $0.50 over 2 traces, 1 without a cost", got, err)
-	}
-	if got, err = s.CostSince(ctx, store.TraceQuery{}, now.Add(-2*time.Hour)); err != nil || got != (store.CostWindow{USD: 1.5, Traces: 4, Uncosted: 1}) {
-		t.Errorf("CostSince(all, 2 h) = %+v, %v; want $1.50 over 4 traces", got, err)
+	// A model call that reports usage and has no price: counted where its
+	// trace has a cost, left to "without a cost" where it has none. One that
+	// reports no usage, or none above zero, hides no cost and is not counted.
+	five, zero := int64(5), int64(0)
+	for _, sp := range []store.Span{newSpan("new", "unpriced", now), newSpan("free", "unpriced", now), newSpan("new", "no-usage", now)} {
+		sp.Kind = store.SpanKindGeneration
+		sp.InputTokens = &zero
+		if sp.ID == "unpriced" {
+			sp.InputTokens = &five
+		}
+		if err := s.InsertSpan(ctx, sp); err != nil {
+			t.Fatalf("InsertSpan: %v", err)
+		}
 	}
 }
 

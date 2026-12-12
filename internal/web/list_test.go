@@ -221,6 +221,53 @@ func TestListFromToFilterAndRedisplay(t *testing.T) {
 	}
 }
 
+// listCount is the HTML of the list's count line, which is one line of
+// list.html.
+func listCount(body string) string {
+	_, line, _ := strings.Cut(body, `id="list-count"`)
+	line, _, _ = strings.Cut(line, "\n")
+	return line
+}
+
+// The count line totals every trace the filters match: an unknown cost is
+// counted, a trace with none and a model call with usage and no price in a
+// trace that has one, never priced at zero; a page past the end shows no total.
+func TestListTotals(t *testing.T) {
+	s := newTestStore(t)
+	h := newTestHandlers(t, s)
+	at := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	costed := seedServiceTrace(t, s, "a", "costed", at)
+	seedServiceTrace(t, s, "b", "free", at.Add(time.Second))
+	g := gen(costed.ID, "costed-g", nil, at, nil)
+	g.CostUSD, g.InputTokens, g.OutputTokens = ptr(0.25), ptr[int64](1000), ptr[int64](100)
+	unpriced := gen(costed.ID, "costed-unpriced", nil, at, nil)
+	unpriced.InputTokens = ptr[int64](10)
+	insertSpans(t, s, g, unpriced, gen(costed.ID, "costed-no-usage", nil, at, nil), gen("free", "free-g", nil, at.Add(time.Second), nil))
+
+	stale := store.EncodeCursor(store.Cursor{StartedAt: at.Add(-time.Hour), ID: "a"})
+	for _, tc := range []struct {
+		query      string
+		want, hide []string
+	}{
+		{"", []string{"$0.2500, 1 trace without a cost, 1 model call without a price", `title="1,010 in · 100 out"`}, nil},
+		{"service=b", []string{"none with a cost"}, []string{"$0.0000"}},
+		{"service=nope", nil, []string{"without a cost", "none with a cost"}},
+		{"cursor=" + url.QueryEscape(stale), nil, []string{"without a cost", " in · "}},
+	} {
+		count := listCount(doList(t, h, tc.query).Body.String())
+		for _, w := range tc.want {
+			if !strings.Contains(count, w) {
+				t.Errorf("?%s: count line lacks %q: %s", tc.query, w, count)
+			}
+		}
+		for _, w := range tc.hide {
+			if strings.Contains(count, w) {
+				t.Errorf("?%s: count line holds %q: %s", tc.query, w, count)
+			}
+		}
+	}
+}
+
 // ?attr=key=value keeps the traces whose resource or a span has it: split on
 // the first "=", shown as a chip and in its field; without "=" it is dropped.
 func TestListAttributeFilter(t *testing.T) {
@@ -453,9 +500,14 @@ func TestCostRangeOverCacheWriteLifetimeOnListAndSessions(t *testing.T) {
 	const ranged = "had every write been kept 1 hour"
 	w := httptest.NewRecorder()
 	h.List(w, httptest.NewRequest("GET", "/", nil))
-	// The priced trace's row and its session's card; not the reported one's.
-	if body := w.Body.String(); strings.Count(body, ranged) != 2 || !strings.Contains(body, upper) {
-		t.Errorf("list: want %q on the priced trace's row and session card only, got %d ranges", upper, strings.Count(body, ranged))
+	// The priced trace's row, its session's card and the total; not the
+	// reported one's row. The total adds the reported cost, not its writes.
+	if body := w.Body.String(); strings.Count(body, ranged) != 3 || !strings.Contains(body, upper) {
+		t.Errorf("list: want %q on the priced trace's row, session card and the total only, got %d ranges", upper, strings.Count(body, ranged))
+	}
+	totalUpper := "–" + usd4(low+0.5+1e6*(*p.CacheWrite1hPricePerToken-p.CacheWritePrice()))
+	if count := listCount(w.Body.String()); !strings.Contains(count, usd4(low+0.5)) || !strings.Contains(count, totalUpper) {
+		t.Errorf("list total: want %s%s, got %s", usd4(low+0.5), totalUpper, count)
 	}
 	if body := doSessions(t, h, "/sessions").Body.String(); strings.Count(body, ranged) != 1 || !strings.Contains(body, upper) {
 		t.Errorf("sessions: want %q on the priced session only, got %d ranges", upper, strings.Count(body, ranged))

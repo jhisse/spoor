@@ -332,11 +332,15 @@ type BlindSpots struct {
 	ModelSpans                 []ModelCount
 }
 
-// CostWindow is what the traces of a period cost: USD sums every span
-// with a cost, Uncosted is the traces no span of which has one.
-type CostWindow struct {
-	USD              float64
-	Traces, Uncosted int64
+// TraceTotals sums every span of the traces a TraceQuery describes, as each
+// list row and session total does.
+type TraceTotals struct {
+	Traces, Uncosted          int64    // the traces, and those no span of which has a cost
+	CostUSD                   *float64 // nil = no span has a cost
+	InputTokens, OutputTokens int64
+	CacheUnknown              int64            // spans, as TraceSummary.CacheUnknown
+	Unpriced                  int64            // generation spans with usage and no cost, in the traces that have one
+	CacheWrites               map[string]int64 // cache write tokens by price pattern: the 1-hour range
 }
 
 // ModelCount is the generation spans of one model.
@@ -359,9 +363,9 @@ type Store interface {
 	// BlindSpots counts what the stored data does not say.
 	BlindSpots(ctx context.Context) (BlindSpots, error)
 
-	// CostSince sums the stored cost of the traces q describes that started
-	// at or after since, and counts them and those with no cost at all.
-	CostSince(ctx context.Context, q TraceQuery, since time.Time) (CostWindow, error)
+	// TraceTotals sums the spans of the traces q describes; its Cursor and
+	// Limit are ignored.
+	TraceTotals(ctx context.Context, q TraceQuery) (TraceTotals, error)
 
 	Ping(ctx context.Context) error
 

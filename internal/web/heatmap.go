@@ -53,23 +53,27 @@ type heatCell struct {
 	Single     bool // holds one trace: drawn as an outline, links to it
 }
 
-// overview is the list's chart: the histogram and, when ?y= asks for it,
-// the heat map on the same buckets, so its columns sit under the bars. Nil
-// under two buckets. total is how many traces q's filters match.
-func (h *Handlers) overview(ctx context.Context, current *url.URL, q store.TraceQuery, m store.Measure) (hist *histogram, total int64, err error) {
+// overview reads what covers the whole filtered set. hist is the list's
+// chart, the histogram and, when ?y= asks for it, the heat map on the same
+// buckets, so its columns sit under the bars; nil under two buckets. total
+// is how many traces q's filters match. totals sums them; nil when total is 0.
+func (h *Handlers) overview(ctx context.Context, current *url.URL, q store.TraceQuery, m store.Measure) (hist *histogram, total int64, totals *listTotals, err error) {
 	buckets, err := h.Store.TraceHistogram(ctx, q, histogramBars)
 	for _, b := range buckets {
 		total += b.OK + b.Error + b.Unset
 	}
+	if err == nil && total > 0 {
+		totals, err = h.totals(ctx, q)
+	}
 	if hist = buildHistogram(current, buckets); err != nil || hist == nil {
-		return hist, total, err
+		return hist, total, totals, err
 	}
 	var cells []store.HeatCell
 	if m != "" {
 		cells, err = h.Store.TraceHeatmap(ctx, q, m, buckets[0].Start, buckets[0].End.Sub(buckets[0].Start), heatScales[m].bounds)
 	}
 	hist.Heat, hist.Open = buildHeatmap(current, m, buckets, cells), q.From != nil || q.To != nil || m != ""
-	return hist, total, err
+	return hist, total, totals, err
 }
 
 // buildHeatmap trims the grid to the rows that hold a trace. A cell with
