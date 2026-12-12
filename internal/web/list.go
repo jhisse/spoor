@@ -146,8 +146,9 @@ type costMeter struct {
 const meterWindow = 10 * time.Minute
 
 func (h *Handlers) meter(ctx context.Context, q store.TraceQuery) (*costMeter, error) {
-	since := time.Now().Add(-meterWindow)
-	q.From = &since
+	if since := time.Now().Add(-meterWindow); q.From == nil || q.From.Before(since) {
+		q.From = &since
+	}
 	w, err := h.Store.TraceTotals(ctx, q)
 	if err != nil {
 		return nil, err
