@@ -200,6 +200,7 @@ func TestMetadataPreservesNonStringAttrs(t *testing.T) {
 		&commonv1.KeyValue{Key: "tags", Value: &commonv1.AnyValue{Value: &commonv1.AnyValue_ArrayValue{ArrayValue: &commonv1.ArrayValue{
 			Values: []*commonv1.AnyValue{{Value: &commonv1.AnyValue_StringValue{StringValue: "a"}}},
 		}}}},
+		&commonv1.KeyValue{Key: "blob", Value: &commonv1.AnyValue{Value: &commonv1.AnyValue_BytesValue{BytesValue: []byte{1, 2}}}},
 	)
 	s := translateSpan(span, time.Now().UTC())
 
@@ -212,6 +213,9 @@ func TestMetadataPreservesNonStringAttrs(t *testing.T) {
 	}
 	if tags, ok := meta["tags"].([]any); !ok || len(tags) != 1 || tags[0] != "a" {
 		t.Errorf("tags = %#v, want [a]", meta["tags"])
+	}
+	if meta["blob"] != "AQI=" {
+		t.Errorf("blob = %#v, want its base64 text AQI=", meta["blob"])
 	}
 }
 

@@ -3,7 +3,6 @@ package otlp
 import (
 	"encoding/hex"
 	"encoding/json"
-	"strconv"
 	"strings"
 	"time"
 
@@ -50,8 +49,8 @@ const reservedCostAttr = "spoor.cost_usd"
 var structuredBodies = []string{"gen_ai.input.messages", "gen_ai.output.messages", "gen_ai.system_instructions", "gen_ai.tool.call.arguments", "gen_ai.tool.call.result"}
 
 func translateSpan(span *tracev1.Span, now time.Time) store.Span {
-	attrs := stringAttrs(span.Attributes)
 	allAttrs := jsonAttrs(span.Attributes)
+	attrs := scalars(allAttrs)
 
 	s := store.Span{
 		TraceID:   hex.EncodeToString(span.TraceId),
@@ -170,16 +169,7 @@ func FinishReasons(s store.Span) []string {
 func storedAttrs(s store.Span) map[string]string {
 	var meta map[string]any
 	_ = json.Unmarshal(s.Metadata, &meta) // not an object: nothing to read back
-	attrs := map[string]string{}
-	for k, v := range meta {
-		switch x := v.(type) {
-		case string:
-			attrs[k] = x
-		case float64:
-			attrs[k] = strconv.FormatFloat(x, 'f', -1, 64)
-		}
-	}
-	return attrs
+	return scalars(meta)
 }
 
 // normalizeInputTokens enforces store.Span's contract: InputTokens is the
@@ -337,7 +327,7 @@ func marshalAttrs(attrs map[string]any) json.RawMessage {
 }
 
 func extractSessionID(span *tracev1.Span) *string {
-	if v, ok := firstPresent(stringAttrs(span.Attributes), sessionIDKeys...); ok {
+	if v, ok := firstPresent(scalars(jsonAttrs(span.Attributes)), sessionIDKeys...); ok {
 		return &v
 	}
 	return nil

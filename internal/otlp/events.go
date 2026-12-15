@@ -37,7 +37,7 @@ func attrsJSON(attrs []*commonv1.KeyValue) json.RawMessage {
 	if len(attrs) == 0 {
 		return nil
 	}
-	b, _ := json.Marshal(jsonAttrs(attrs)) // strings, numbers, booleans, lists and maps of them: cannot fail
+	b, _ := json.Marshal(jsonAttrs(attrs)) // strings, numbers, booleans, bytes, lists and maps of them: cannot fail
 	return b
 }
 
