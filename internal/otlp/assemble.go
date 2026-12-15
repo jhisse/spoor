@@ -54,7 +54,7 @@ func assembleTrace(spans []*tracev1.Span, resourceMetadata json.RawMessage, now 
 // serviceName is the resource's service.name, the one grouping spoor has
 // above the trace; nil when the sender set none.
 func serviceName(resource *resourcev1.Resource) *string {
-	if v, ok := firstPresent(stringAttrs(resource.GetAttributes()), "service.name"); ok {
+	if v, ok := firstPresent(scalars(jsonAttrs(resource.GetAttributes())), "service.name"); ok {
 		return &v
 	}
 	return nil

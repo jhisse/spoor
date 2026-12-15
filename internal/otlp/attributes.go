@@ -1,28 +1,35 @@
 package otlp
 
 import (
-	"encoding/base64"
 	"math"
 	"strconv"
 
 	commonv1 "go.opentelemetry.io/proto/otlp/common/v1"
 )
 
-// stringAttrs flattens OTLP attributes into a string map: every value this
-// layer reads is a string, or a number/bool that round-trips through
-// Format/Parse.
-func stringAttrs(attrs []*commonv1.KeyValue) map[string]string {
+// scalars flattens attributes in jsonAttrs' shape, or read back from stored
+// metadata, into a string map: every value this layer reads is a string, or
+// a number/bool that round-trips through Format/Parse.
+func scalars(attrs map[string]any) map[string]string {
 	out := make(map[string]string, len(attrs))
-	for _, kv := range attrs {
-		if s, ok := anyValueToString(kv.Value); ok {
-			out[kv.Key] = s
+	for k, v := range attrs {
+		switch x := v.(type) {
+		case string:
+			out[k] = x
+		case int64:
+			out[k] = strconv.FormatInt(x, 10)
+		case float64:
+			out[k] = strconv.FormatFloat(x, 'f', -1, 64)
+		case bool:
+			out[k] = strconv.FormatBool(x)
 		}
 	}
 	return out
 }
 
 // jsonAttrs keeps every OTLP attribute in a JSON-safe shape, so metadata
-// does not lose the arrays, nested lists and binary values stringAttrs drops.
+// does not lose the arrays, maps and bytes scalars drops. Bytes stay a
+// []byte, which encoding/json writes as base64 text.
 func jsonAttrs(attrs []*commonv1.KeyValue) map[string]any {
 	out := make(map[string]any, len(attrs))
 	for _, kv := range attrs {
@@ -51,7 +58,7 @@ func anyValueToJSON(v *commonv1.AnyValue) (any, bool) {
 	case *commonv1.AnyValue_BoolValue:
 		return x.BoolValue, true
 	case *commonv1.AnyValue_BytesValue:
-		return base64.StdEncoding.EncodeToString(x.BytesValue), true
+		return x.BytesValue, true
 	case *commonv1.AnyValue_ArrayValue:
 		out := make([]any, 0, len(x.ArrayValue.Values))
 		for _, item := range x.ArrayValue.Values {
@@ -70,24 +77,6 @@ func anyValueToJSON(v *commonv1.AnyValue) (any, bool) {
 		return out, true
 	default:
 		return nil, false
-	}
-}
-
-func anyValueToString(v *commonv1.AnyValue) (string, bool) {
-	if v == nil {
-		return "", false
-	}
-	switch x := v.Value.(type) {
-	case *commonv1.AnyValue_StringValue:
-		return x.StringValue, true
-	case *commonv1.AnyValue_IntValue:
-		return strconv.FormatInt(x.IntValue, 10), true
-	case *commonv1.AnyValue_DoubleValue:
-		return strconv.FormatFloat(x.DoubleValue, 'f', -1, 64), true
-	case *commonv1.AnyValue_BoolValue:
-		return strconv.FormatBool(x.BoolValue), true
-	default:
-		return "", false
 	}
 }
 
