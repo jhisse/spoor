@@ -10,7 +10,6 @@ import (
 // shell is what layout.html's header reads. Every page model embeds it and
 // renderPage fills it, so a handler cannot leave the header without it.
 type shell struct {
-	Theme   string   // "light" or "dark"; "" follows the system
 	Menu    []string // the service menu: every service a trace was stored under
 	Current string   // the service the page is narrowed to; "" = all
 	Tab     string   // "traces", "sessions", "blindspots" or "help"; "" on the not-found page
@@ -40,7 +39,7 @@ func (h *Handlers) renderPage(w http.ResponseWriter, r *http.Request, tmpl *temp
 	name := "content"
 	if r.Header.Get("HX-Request") != "true" { // a fragment has no header to fill
 		name = "layout"
-		s := shell{Theme: themeOf(r), Current: service, Tab: "traces"}
+		s := shell{Current: service, Tab: "traces"}
 		switch tmpl {
 		case sessionsTmpl:
 			s.Tab = "sessions"

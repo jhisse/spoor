@@ -31,7 +31,7 @@ func SameOrigin(allowedHosts []string, next http.Handler) http.Handler {
 			http.Error(w, "forbidden: cross-origin request, or a Host that is neither loopback nor in SPOOR_ALLOWED_HOSTS", http.StatusForbidden)
 			return
 		}
-		w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'") // one-click buttons must not be framed
+		w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'") // no other site may frame a page (clickjacking)
 		next.ServeHTTP(w, r)
 	})
 }

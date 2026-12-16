@@ -315,7 +315,7 @@ func TestServeIngestAndRenderTraceEndToEnd(t *testing.T) {
 	if !strings.Contains(string(body), "anthropic.chat") {
 		t.Errorf("GET / body missing the ingested trace's name, got: %s", body)
 	}
-	checkShell(t, httpAddr, string(body))
+	checkShell(t, string(body))
 
 	const traceID = "6a3a6ad8c726ce1be8fc1a7faba8aab6" // testdata/openllmetry-anthropic-simple.json's own traceId
 	resp, err = client.Get("http://" + httpAddr + "/traces/" + traceID)
@@ -379,28 +379,14 @@ func checkNotFound(t *testing.T, client *http.Client, httpAddr string) {
 	}
 }
 
-// checkShell covers the header every page shares: the service menu, the
-// tabs, and the theme buttons' route behind the same-origin guard.
-func checkShell(t *testing.T, httpAddr, body string) {
+// checkShell covers the header every page shares: the service menu and the
+// tabs.
+func checkShell(t *testing.T, body string) {
 	t.Helper()
 	for _, want := range []string{`<details class="menu">`, `aria-current="page">Traces</a>`, `>Sessions</a>`, `>Blind spots</a>`, `>spoor-testdata-capture</a>`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("GET / header missing %s", want)
 		}
-	}
-	req, err := http.NewRequest(http.MethodPost, "http://"+httpAddr+"/theme", strings.NewReader("theme=dark"))
-	if err != nil {
-		t.Fatalf("building theme request: %v", err)
-	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Origin", "http://"+httpAddr)
-	resp, err := http.DefaultTransport.RoundTrip(req) // the client would follow the redirect
-	if err != nil {
-		t.Fatalf("POST /theme: %v", err)
-	}
-	_ = resp.Body.Close()
-	if resp.StatusCode != http.StatusSeeOther || !strings.HasPrefix(resp.Header.Get("Set-Cookie"), "spoor_theme=dark") {
-		t.Errorf("POST /theme: status %d, Set-Cookie %q; want 303 and spoor_theme=dark", resp.StatusCode, resp.Header.Get("Set-Cookie"))
 	}
 }
 

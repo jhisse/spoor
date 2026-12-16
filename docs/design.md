@@ -51,7 +51,7 @@ Kind colour is never text, so it needs 3:1, not 4.5:1. `kind-generic` and `tok-c
 
 ## 4. Layout
 
-**App shell.** Sticky opaque header, 48 px: mark + "spoor", the **service menu** (a `<details>`; lists the services traces were sent by and "All services"; a long name is cut with an ellipsis, in the header at 22 characters, and carries its full text in a title), the sections as text tabs (**Traces · Sessions · Blind spots · Help**, current one `ink-1` with a 2 px accent underline), and at the far right the **theme control** (three icon buttons: system, light, dark). Under 768 px the tabs drop to a second 40 px row. With "All services" selected the list gains a Service column; the tabs keep the selected service. A skip link is the first focusable element. Breadcrumbs (12 px, `›`) sit above the title only where there is a parent: `Traces › Session … › trace`, `Sessions › session`.
+**App shell.** Sticky opaque header, 48 px: mark + "spoor", the **service menu** (a `<details>`; lists the services traces were sent by and "All services"; a long name is cut with an ellipsis, in the header at 22 characters, and carries its full text in a title), the sections as text tabs (**Traces · Sessions · Blind spots · Help**, current one `ink-1` with a 2 px accent underline). Under 768 px the tabs drop to a second 40 px row. With "All services" selected the list gains a Service column; the tabs keep the selected service. A skip link is the first focusable element. Breadcrumbs (12 px, `›`) sit above the title only where there is a parent: `Traces › Session … › trace`, `Sessions › session`.
 
 **Page widths.** The header and every page share one centred frame of at most 1680 px, so a title starts under the mark on every page. On Help and Blind spots the panels fill the frame in two columns, read down the first and then the second, or in one where two would be under 600 px each; the introduction sits beside the title and explanations keep the 72ch measure. The static export, which has no header, is 1280 px. The scrollbar's room is always reserved (`scrollbar-gutter: stable`), so a page that scrolls and one that does not line up.
 
@@ -80,13 +80,13 @@ Kind colour is never text, so it needs 3:1, not 4.5:1. `kind-generic` and `tok-c
 
 ## 6. Theme and CSS delivery
 
-**Theme.** `color-scheme: light dark` on `:root` and `light-dark()` in every token: each token is declared once and the page follows the OS. `<html data-theme="light|dark">` forces one. The server sets that attribute from the `spoor_theme` cookie written by `POST /theme` (three buttons in the header; `system` deletes the cookie; `303` back to the page). No script, no flash. Requires a browser with `light-dark()`: Chrome or Edge 123, Firefox 120, Safari 17.5. Safari has `scrollbar-gutter` from 18.2; before that, where scrollbars take room, a page can still shift by half a scrollbar.
+**Theme.** `color-scheme: light dark` on `:root` and `light-dark()` in every token: each token is declared once and the page follows the OS. No script, no setting, no cookie. Requires a browser with `light-dark()`: Chrome or Edge 123, Firefox 120, Safari 17.5. Safari has `scrollbar-gutter` from 18.2; before that, where scrollbars take room, a page can still shift by half a scrollbar.
 
 **CSS.** One hand-written stylesheet, no build step, embedded in the binary and served at `/static/spoor.css`.
 
 - Every class a template or a Go renderer writes is defined in `spoor.css`, and a `style` attribute may only set custom properties. `internal/web/style_test.go` fails otherwise.
 - Colour is a class; geometry is an SVG attribute computed in Go (`width`, `x`, `height`). Classes for data colour: `.k k-<kind>`, `.tk-fresh`, `.tk-write`, `.tk-out`, `.f-ok`, `.f-err`, `.f-dur`. The cache-read hatch is `fill="url(#hatch)"`.
-- Status and theme glyphs come from one sprite (`{{define "icons"}}` in `layout.html`: seven symbols and the hatch pattern), used with `<use href="#i-err">`. `Σ`, `!`, `×n`, arrows and `C`/`B`/`E` are text.
+- Status glyphs come from one sprite (`{{define "icons"}}` in `layout.html`: four symbols and the hatch pattern), used with `<use href="#i-err">`. `Σ`, `!`, `×n`, arrows and `C`/`B`/`E` are text.
 - The static export (`spoor export --html`) is one file with the stylesheet and the sprite inlined; spans are panels indented by `--depth`.
 
 ## 7. Contrast

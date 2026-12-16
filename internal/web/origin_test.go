@@ -32,7 +32,7 @@ func TestSameOrigin(t *testing.T) {
 		{"read under an allowed host", "GET", "spoor.internal", "", "", 200},
 		{"read under a rebound host", "GET", "evil.example:8090", "", "", 403},
 	} {
-		r := httptest.NewRequest(c.method, "/theme", nil)
+		r := httptest.NewRequest(c.method, "/", nil)
 		r.Host = c.host
 		if c.origin != "" {
 			r.Header.Set("Origin", c.origin)

@@ -106,7 +106,7 @@ sqlite   ──► store, migrations/sqlite
 store    ──► nothing
 ```
 
-Two HTTP servers run in one process. The ingest server only writes (`POST /v1/traces`; `/v1/logs` and `/v1/metrics` answer success and store nothing). The UI server only reads, apart from the theme cookie. Both serve `GET /healthz`.
+Two HTTP servers run in one process. The ingest server only writes (`POST /v1/traces`; `/v1/logs` and `/v1/metrics` answer success and store nothing). The UI server only reads. Both serve `GET /healthz`.
 
 ## Invariants
 
