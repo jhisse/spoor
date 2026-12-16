@@ -228,18 +228,18 @@ type TraceMerge struct {
 }
 
 type ModelPrice struct {
-	ModelPattern        string
-	InputPricePerToken  float64
-	OutputPricePerToken float64
+	ModelPattern        string  `json:"model_pattern"`
+	InputPricePerToken  float64 `json:"input_price_per_token"`
+	OutputPricePerToken float64 `json:"output_price_per_token"`
 	// Nil means the price sheet has no cache rate for this model; cost
 	// calculation then estimates one from the input price.
-	CacheReadPricePerToken  *float64
-	CacheWritePricePerToken *float64
+	CacheReadPricePerToken  *float64 `json:"cache_read_price_per_token"`
+	CacheWritePricePerToken *float64 `json:"cache_write_price_per_token"`
 	// CacheWrite1hPricePerToken is the rate of a cache write kept for one
 	// hour, where the provider has one; CacheWritePricePerToken is then the
 	// 5-minute rate. Costs are stored at the 5-minute rate.
-	CacheWrite1hPricePerToken *float64
-	UpdatedAt                 time.Time
+	CacheWrite1hPricePerToken *float64  `json:"cache_write_1h_price_per_token"`
+	UpdatedAt                 time.Time `json:"updated_at"`
 }
 
 type Span struct {
