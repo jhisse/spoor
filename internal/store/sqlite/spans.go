@@ -85,7 +85,7 @@ func scanUsage(sc scanner) (sp store.Span, err error) {
 func (s *Store) selectSpans(ctx context.Context, cols string, scan func(scanner) (store.Span, error), where []string, args ...any) ([]store.Span, error) {
 	// #nosec G202 -- cols and where are fixed strings from this file; values are bound.
 	spans, err := queryAll(ctx, s.db, scan,
-		`SELECT `+cols+` FROM spans WHERE `+strings.Join(where, " AND ")+` ORDER BY started_at ASC`, args...)
+		`SELECT `+cols+` FROM spans WHERE `+strings.Join(where, " AND ")+` ORDER BY started_at ASC, id ASC`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying spans: %w", err)
 	}

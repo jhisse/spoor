@@ -23,6 +23,7 @@ func Run(t *testing.T, newStore func(t *testing.T) store.Store) {
 	t.Run("Ping", func(t *testing.T) { testPing(t, newStore(t)) })
 	t.Run("InsertSpanIdempotentFirstWriteWins", func(t *testing.T) { testInsertSpanIdempotentFirstWriteWins(t, newStore(t)) })
 	t.Run("GetTraceReturnsSpansOrderedByStart", func(t *testing.T) { testGetTraceReturnsSpansOrderedByStart(t, newStore(t)) })
+	t.Run("SpansStartingTogetherOrderByID", func(t *testing.T) { testSpansStartingTogetherOrderByID(t, newStore(t)) })
 	t.Run("GenerationSpanCarriesCostAndTokens", func(t *testing.T) { testGenerationSpanCarriesCostAndTokens(t, newStore(t)) })
 	t.Run("GetTraceByID", func(t *testing.T) { testGetTraceByID(t, newStore(t)) })
 	t.Run("GetTraceByIDNotFound", func(t *testing.T) { testGetTraceByIDNotFound(t, newStore(t)) })
@@ -173,6 +174,45 @@ func testGetTraceReturnsSpansOrderedByStart(t *testing.T, s store.Store) {
 	}
 	if spans[0].ID != first.ID || spans[1].ID != second.ID {
 		t.Errorf("span order = [%s, %s], want [%s, %s]", spans[0].ID, spans[1].ID, first.ID, second.ID)
+	}
+}
+
+func testSpansStartingTogetherOrderByID(t *testing.T, s store.Store) {
+	ctx := context.Background()
+	at := time.Date(2026, 10, 3, 4, 0, 0, 0, time.UTC)
+	tr := newTrace("trace-1", at)
+	if err := s.MergeTrace(ctx, tr, true); err != nil {
+		t.Fatalf("MergeTrace: %v", err)
+	}
+	costs := map[string]float64{"a": 2, "b": 1} // the usage index alone would give c, b, a
+	for _, id := range []string{"c", "a", "b"} {
+		sp := newSpan(tr.ID, id, at)
+		if cost, ok := costs[id]; ok {
+			sp.CostUSD = &cost
+		}
+		if err := s.InsertSpan(ctx, sp); err != nil {
+			t.Fatalf("InsertSpan(%s): %v", id, err)
+		}
+	}
+
+	_, byTrace, err := s.GetTraceByID(ctx, tr.ID)
+	if err != nil {
+		t.Fatalf("GetTraceByID: %v", err)
+	}
+	reads := map[string][]store.Span{"GetTraceByID": byTrace}
+	for name, q := range map[string]store.SpanQuery{"by time": {From: &at}, "usage": {TraceIDs: []string{tr.ID}, Usage: true}} {
+		if reads["QuerySpans "+name], err = s.QuerySpans(ctx, q); err != nil {
+			t.Fatalf("QuerySpans %s: %v", name, err)
+		}
+	}
+	for name, spans := range reads {
+		ids := make([]string, len(spans))
+		for i, sp := range spans {
+			ids[i] = sp.ID
+		}
+		if got := strings.Join(ids, " "); got != "a b c" {
+			t.Errorf("%s: span order = %s, want a b c", name, got)
+		}
 	}
 }
 

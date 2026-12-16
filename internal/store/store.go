@@ -399,15 +399,15 @@ type Store interface {
 	// table to stored spans; ingestion never calls it.
 	UpdateSpanUsage(ctx context.Context, spans []Span) error
 
-	// GetTraceByID returns a trace and its spans, oldest first, or
-	// ErrNotFound.
+	// GetTraceByID returns a trace and its spans, oldest first and then by
+	// id, or ErrNotFound.
 	GetTraceByID(ctx context.Context, traceID string) (Trace, []Span, error)
 
 	// GetTraceSummary returns the trace as QueryTraces lists it, or
 	// ErrNotFound.
 	GetTraceSummary(ctx context.Context, traceID string) (TraceSummary, error)
 
-	// QuerySpans returns the spans matching q, oldest first.
+	// QuerySpans returns the spans matching q, oldest first and then by id.
 	QuerySpans(ctx context.Context, q SpanQuery) ([]Span, error)
 
 	// ListSpanNames returns the distinct names of the spans of a kind, sorted.
