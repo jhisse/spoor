@@ -3,69 +3,10 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
 )
-
-func postTheme(t *testing.T, value, referer string) *http.Response {
-	t.Helper()
-	r := httptest.NewRequest("POST", "http://spoor.test/theme", strings.NewReader(url.Values{"theme": {value}}.Encode()))
-	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	if referer != "" {
-		r.Header.Set("Referer", referer)
-	}
-	w := httptest.NewRecorder()
-	Theme(w, r)
-	if w.Code != http.StatusSeeOther {
-		t.Errorf("theme=%q: status = %d, want 303", value, w.Code)
-	}
-	return w.Result()
-}
-
-func TestThemeSetsTheCookie(t *testing.T) {
-	for _, value := range []string{"light", "dark"} {
-		got := postTheme(t, value, "").Header.Get("Set-Cookie")
-		if want := "spoor_theme=" + value + "; Path=/; Max-Age=34560000; HttpOnly; SameSite=Lax"; got != want {
-			t.Errorf("theme=%s: Set-Cookie = %q, want %q", value, got, want)
-		}
-	}
-}
-
-func TestThemeSystemDeletesTheCookie(t *testing.T) {
-	cookies := postTheme(t, "system", "").Cookies()
-	if len(cookies) != 1 || cookies[0].Name != "spoor_theme" || cookies[0].MaxAge >= 0 {
-		t.Errorf("theme=system should delete the cookie, got %+v", cookies)
-	}
-}
-
-func TestThemeIgnoresAnythingElse(t *testing.T) {
-	for _, value := range []string{"", "blue", "dark; x=y"} {
-		if got := postTheme(t, value, "").Header.Get("Set-Cookie"); got != "" {
-			t.Errorf("theme=%q should set no cookie, got %q", value, got)
-		}
-	}
-}
-
-// The Referer is request data, so only the path of one naming this host is
-// followed.
-func TestThemeRedirectStaysOnThisHost(t *testing.T) {
-	for referer, want := range map[string]string{
-		"http://spoor.test/traces/abc?span=s1&fold=0": "/traces/abc?span=s1&fold=0",
-		"http://spoor.test":                           "/",
-		"":                                            "/",
-		"http://evil.test/traces/abc":                 "/",
-		"http://spoor.test//evil.test/":               "/",
-		"//evil.test/x":                               "/",
-		"javascript:alert(1)":                         "/",
-		"http://spoor.test.evil.test/":                "/",
-	} {
-		if got := postTheme(t, "dark", referer).Header.Get("Location"); got != want {
-			t.Errorf("Referer %q: Location = %q, want %q", referer, got, want)
-		}
-	}
-}
 
 // shellPage is one full page of the UI, as the tests below request it.
 type shellPage struct {
@@ -74,14 +15,14 @@ type shellPage struct {
 	pathValues        map[string]string
 }
 
-func (p shellPage) get(t *testing.T, theme string) string {
+func (p shellPage) get(t *testing.T, cookie string) string {
 	t.Helper()
 	r := httptest.NewRequest("GET", p.target, nil)
 	for k, v := range p.pathValues {
 		r.SetPathValue(k, v)
 	}
-	if theme != "" {
-		r.Header.Set("Cookie", "spoor_theme="+theme)
+	if cookie != "" {
+		r.Header.Set("Cookie", "spoor_theme="+cookie)
 	}
 	w := httptest.NewRecorder()
 	p.handler(w, r)
@@ -140,22 +81,15 @@ func TestShellOnEveryPage(t *testing.T) {
 	}
 }
 
-// data-theme is on <html> only when the cookie names a theme; otherwise the
-// page follows the system.
-func TestThemeCookieSetsDataTheme(t *testing.T) {
+// The page follows the system theme: nothing forces one, not even a
+// spoor_theme cookie a browser still carries, and nothing offers a choice.
+func TestPageFollowsTheSystemTheme(t *testing.T) {
 	pages, _ := shellPages(t)
-	for cookie, theme := range map[string]string{"": "system", "blue": "system", "light": "light", "dark": "dark"} {
+	for _, cookie := range []string{"", "dark"} {
 		for _, page := range pages {
 			body := page.get(t, cookie)
-			attr := `<html lang="en" data-theme="` + theme + `">`
-			if theme == "system" {
-				attr = `<html lang="en">`
-			}
-			if !strings.Contains(body, attr) {
-				t.Errorf("%s, cookie %q: want %s", page.name, cookie, attr)
-			}
-			if !strings.Contains(body, `value="`+theme+`" aria-pressed="true"`) || strings.Count(body, `aria-pressed="true"`) != 1 {
-				t.Errorf("%s, cookie %q: the %s button alone should be pressed", page.name, cookie, theme)
+			if !strings.Contains(body, `<html lang="en">`) || strings.Contains(body, `action="/theme"`) {
+				t.Errorf("%s, cookie %q: want <html lang=\"en\"> and no theme form", page.name, cookie)
 			}
 		}
 	}

@@ -139,7 +139,7 @@ The image is built for `linux/amd64` and `linux/arm64`; `docker build -t spoor .
 - **Blind spots.** What spoor stores but cannot read, counted: traces without a root, spans without their parent, model calls without tokens, a model or a price, costs priced without cache counts, prompts not readable as messages. And what never reached storage: spans refused for a bad id, log and metric requests dropped, the retention in effect.
 - **Help.** The addresses to send traces to, the keyboard shortcuts, how to connect an agent over MCP and the commands, with this server's own addresses filled in.
 
-Light and dark themes. The only script is htmx, vendored.
+Light and dark themes, following the system. The only script is htmx, vendored.
 
 ## Connect an agent
 

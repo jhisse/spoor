@@ -266,8 +266,6 @@ def emit_css():
         for n in names:
             p("  --%s: light-dark(%s, %s);" % (n, HEX[n]["light"], HEX[n]["dark"]))
     p("}")
-    p(':root[data-theme="light"] { color-scheme: light; }')
-    p(':root[data-theme="dark"] { color-scheme: dark; }')
 
 
 def emit_md():

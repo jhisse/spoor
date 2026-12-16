@@ -69,8 +69,6 @@
   --heat-6: light-dark(#2648a1, #9ebdff);
   --heat-ink: light-dark(#ffffff, #0d0e10);
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
 
 :root {
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -140,7 +138,6 @@ a, button, summary, input, select { transition: background-color .1s, border-col
 .tabs a { display: inline-flex; align-items: center; padding: 0 10px; color: var(--ink-2); font-weight: 500; }
 .tabs a:hover { color: var(--ink-1); }
 .tabs a[aria-current] { color: var(--ink-1); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
-.top-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 @media (max-width: 767px) {
   .tabs { order: 3; flex-basis: 100%; height: 40px; margin: 0 -4px; }
 }
@@ -210,12 +207,11 @@ a, button, summary, input, select { transition: background-color .1s, border-col
 .range { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .check { display: inline-flex; align-items: center; gap: 6px; height: 32px; }
 
-/* Segmented control: the view switch and the theme control. */
+/* Segmented control: the view switch and the heat map's measure. */
 .seg { display: inline-flex; padding: 2px; border-radius: var(--r); background: var(--surface-2); }
 .seg > * { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 24px; min-width: 28px; padding: 0 10px; border: 0; border-radius: var(--r-s); background: none; color: var(--ink-2); font-size: 12px; font-weight: 500; cursor: pointer; }
 .seg > *:hover { color: var(--ink-1); }
-.seg > [aria-current], .seg > [aria-pressed="true"] { background: var(--surface-1); color: var(--ink-1); font-weight: 600; box-shadow: 0 0 0 1px var(--line-strong); }
-.seg.icons > * { padding: 0; }
+.seg > [aria-current] { background: var(--surface-1); color: var(--ink-1); font-weight: 600; box-shadow: 0 0 0 1px var(--line-strong); }
 
 kbd { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: var(--r-s); background: var(--surface-1); color: var(--ink-3); font-size: 11px; line-height: 16px; text-align: center; }
 

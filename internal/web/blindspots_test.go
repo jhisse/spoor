@@ -31,7 +31,7 @@ func TestBlindSpotsShowsEffectiveRetention(t *testing.T) {
 			t.Errorf("no retention configured: page missing %q", want)
 		}
 	}
-	if strings.Count(body, "<form") != 1 { // the header's theme switch is the one form
+	if strings.Contains(body, "<form") {
 		t.Errorf("the page should submit nothing, got: %s", body)
 	}
 

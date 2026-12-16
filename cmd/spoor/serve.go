@@ -201,7 +201,6 @@ func httpMux(st, ro store.Store, webHandlers *web.Handlers) http.Handler {
 	mux.HandleFunc("GET /", webHandlers.NotFound)
 	mux.HandleFunc("GET /blind-spots", webHandlers.BlindSpots)
 	mux.HandleFunc("GET /help", webHandlers.Help)
-	mux.HandleFunc("POST /theme", web.Theme)
 	mux.HandleFunc("POST /mcp", mcpHandler(ro))
 	mux.Handle("GET /static/", web.StaticHandler())
 	mux.HandleFunc("GET /sample.pb", otlp.Sample)

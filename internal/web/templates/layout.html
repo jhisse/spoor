@@ -1,5 +1,5 @@
 {{define "layout"}}<!doctype html>
-<html lang="en"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,13 +22,6 @@
 <a href="/blind-spots"{{if eq .Tab "blindspots"}} aria-current="page"{{end}}>Blind spots</a>
 <a href="/help"{{if eq .Tab "help"}} aria-current="page"{{end}}>Help</a>
 </nav>
-<div class="top-end">
-<form class="seg icons" method="post" action="/theme" aria-label="Theme">
-<button name="theme" value="system" aria-pressed="{{eq .Theme ""}}" title="Theme: follow the system"><svg width="16" height="16" aria-hidden="true"><use href="#i-auto"/></svg><span class="sr">System theme</span></button>
-<button name="theme" value="light" aria-pressed="{{eq .Theme "light"}}" title="Theme: light"><svg width="16" height="16" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Light theme</span></button>
-<button name="theme" value="dark" aria-pressed="{{eq .Theme "dark"}}" title="Theme: dark"><svg width="16" height="16" aria-hidden="true"><use href="#i-moon"/></svg><span class="sr">Dark theme</span></button>
-</form>
-</div>
 </div></header>
 <main id="main" class="page{{block "page" .}}{{end}}">
 {{template "content" .}}
@@ -37,9 +30,9 @@
 </html>
 {{end}}
 
-{{/* icons is the one sprite: status shapes (i-ok, i-unset, i-err, i-look) and theme
-     icons, used as <svg class="st err"><use href="#i-err"/></svg>, plus the cache-read
-     pattern of the token bar, used as fill="url(#hatch)". */}}
+{{/* icons is the one sprite: status shapes (i-ok, i-unset, i-err, i-look), used as
+     <svg class="st err"><use href="#i-err"/></svg>, plus the cache-read pattern of the
+     token bar, used as fill="url(#hatch)". */}}
 {{/* cache_unknown marks a cost spoor calculated without cache counts; dot is how many model calls. */}}
 {{/* cache_stats: a *contextChart's share read from cache and what lost it, as header stats; nil
      renders nothing. A line is dropped when the calls did not report what it would state: no cache
@@ -55,9 +48,6 @@
 <symbol id="i-unset" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
 <symbol id="i-err" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-look" viewBox="0 0 12 12"><path d="M6 1l5 5-5 5-5-5z" fill="currentColor"/></symbol>
-<symbol id="i-auto" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2.75a5.25 5.25 0 0 1 0 10.5z" fill="currentColor"/></symbol>
-<symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
-<symbol id="i-moon" viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3 5.5 5.5 0 1 0 13 9.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
 <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" class="hatch-bg"/><rect width="1.5" height="4" class="hatch-fg"/></pattern>
 </defs></svg>{{end}}
 
