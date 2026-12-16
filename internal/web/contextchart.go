@@ -31,7 +31,6 @@ type chartStep struct {
 	genStep
 	Tokens   [4]float64
 	Dollars  [4]float64
-	Marker   string // "C" context shrank, "B" cache break
 	Selected bool
 }
 
@@ -66,7 +65,7 @@ func buildContextChart(steps []genStep, prices []store.ModelPrice, selectedID st
 	for i, st := range steps {
 		mix := st.Span.Mix()
 		sum = sum.Add(mix)
-		s := chartStep{genStep: st, Tokens: floats(mix.Parts()), Marker: st.Mark, Selected: st.Span.ID == selectedID}
+		s := chartStep{genStep: st, Tokens: floats(mix.Parts()), Selected: st.Span.ID == selectedID}
 		price, ok := priceFor(prices, st.Span.Model)
 		if ok {
 			s.Dollars = price.Cost(mix)
@@ -110,7 +109,7 @@ func buildContextChart(steps []genStep, prices []store.ModelPrice, selectedID st
 // a pause: what the legend has to explain.
 func drawn(cs []chartStep) (seen string) {
 	for _, s := range cs {
-		seen += s.Marker
+		seen += s.Mark
 		if s.Label != "" {
 			seen += "T"
 		}
@@ -301,15 +300,15 @@ type markRow struct {
 }
 
 func (m *markRow) draw(w *strings.Builder, s chartStep, x, mid, y float64) {
-	if s.Marker == "" {
+	if s.Mark == "" {
 		return
 	}
 	if x < m.freeX && math.Abs(y-m.lastY) < 10 {
 		m.crowded++
 		return
 	}
-	fmt.Fprintf(w, `<text x="%.2f%%" y="%.1f" text-anchor="middle" class="mark">%s</text>`, mid, y, s.Marker)
-	m.freeX, m.lastY = x+8*float64(len(s.Marker)), y
+	fmt.Fprintf(w, `<text x="%.2f%%" y="%.1f" text-anchor="middle" class="mark">%s</text>`, mid, y, s.Mark)
+	m.freeX, m.lastY = x+8*float64(len(s.Mark)), y
 }
 
 // chartSVG renders one band: the axis, then a plot whose text and hairlines
@@ -347,7 +346,7 @@ func chartSVG(steps []chartStep, vals func(chartStep) [4]float64, height float64
 			fmt.Fprintf(&marks, `<line x1="%.2f%%" x2="%.2f%%" y1="%.0f" y2="%.0f" class="grid-l"/>`, pct(x), pct(x), sepTop, base)
 		}
 		v, mid := vals(s), pct(x+pitch/2)
-		fmt.Fprintf(&bars, `<a href="%s" tabindex="-1"><title>%s</title>`, template.HTMLEscapeString(spanURL(s.Span)), template.HTMLEscapeString(stepTitle(i+1, s, v, unit)))
+		fmt.Fprintf(&bars, `<a href="%s" tabindex="-1"><title>%s</title>`, template.HTMLEscapeString(spanHref(s.Span.TraceID, s.Span.ID, "")), template.HTMLEscapeString(stepTitle(i+1, s, v, unit)))
 		top := stackRects(&bars, v, scale, x+gap/2, pitch-gap, base, plot)
 		if s.Selected {
 			fmt.Fprintf(&bars, `<rect x="%.1f" y="%.1f" width="%.1f" height="2" class="f-ink"/>`, x+gap/2, base+1, pitch-gap)
@@ -395,8 +394,8 @@ func stepTitle(n int, s chartStep, vals [4]float64, unit string) string {
 	if s.ScopeName != "" {
 		t += " · " + s.ScopeName
 	}
-	if s.Marker != "" {
-		t += " · marked " + s.Marker
+	if s.Mark != "" {
+		t += " · marked " + s.Mark
 	}
 	for i, seg := range tokenBarSegments {
 		if vals[i] > 0 {
