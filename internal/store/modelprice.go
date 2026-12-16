@@ -128,7 +128,9 @@ type TokenMix struct {
 // Parts lists the buckets in their one display order.
 func (m TokenMix) Parts() [4]int64 { return [4]int64{m.CacheRead, m.Fresh, m.CacheWrite, m.Output} }
 
-func (m TokenMix) Total() int64 { return m.CacheRead + m.Fresh + m.CacheWrite + m.Output }
+func (m TokenMix) Input() int64 { return m.CacheRead + m.Fresh + m.CacheWrite }
+
+func (m TokenMix) Total() int64 { return m.Input() + m.Output }
 
 func (m TokenMix) Add(o TokenMix) TokenMix {
 	return TokenMix{m.CacheRead + o.CacheRead, m.Fresh + o.Fresh, m.CacheWrite + o.CacheWrite, m.Output + o.Output}

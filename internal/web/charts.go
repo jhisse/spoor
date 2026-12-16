@@ -146,7 +146,7 @@ func buildHistogram(current *url.URL, buckets []store.TraceBucket) *histogram {
 	h := &histogram{Width: fmtCoarse(buckets[0].End.Sub(buckets[0].Start))}
 	var total int64
 	for _, b := range buckets {
-		h.Max, total = max(h.Max, b.OK+b.Error+b.Unset), total+b.OK+b.Error+b.Unset
+		h.Max, total = max(h.Max, b.Total()), total+b.Total()
 	}
 	h.Total = commas(total)
 	start, day := buckets[0].Start, ""
@@ -160,7 +160,7 @@ func buildHistogram(current *url.URL, buckets []store.TraceBucket) *histogram {
 	for _, b := range buckets {
 		bar := histBar{
 			URL:     withQuery(current, map[string]string{"from": b.Start.Format(dateTimeLocalLayout), "to": b.End.Format(dateTimeLocalLayout), "cursor": "", "live": ""}),
-			N:       b.OK + b.Error + b.Unset,
+			N:       b.Total(),
 			Title:   fmt.Sprintf("%s – %s UTC · %d ok · %d error · %d unset", b.Start.Format("2006-01-02 15:04"), b.End.Format("2006-01-02 15:04"), b.OK, b.Error, b.Unset),
 			OKPx:    scalePx(float64(b.OK), float64(h.Max), histogramHeight),
 			ErrorPx: scalePx(float64(b.Error), float64(h.Max), histogramHeight),

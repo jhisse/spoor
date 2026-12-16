@@ -60,7 +60,7 @@ type heatCell struct {
 func (h *Handlers) overview(ctx context.Context, current *url.URL, q store.TraceQuery, m store.Measure) (hist *histogram, total int64, totals *listTotals, err error) {
 	buckets, err := h.Store.TraceHistogram(ctx, q, histogramBars)
 	for _, b := range buckets {
-		total += b.OK + b.Error + b.Unset
+		total += b.Total()
 	}
 	if err == nil && total > 0 {
 		totals, err = h.totals(ctx, q)
@@ -89,7 +89,7 @@ func buildHeatmap(current *url.URL, m store.Measure, buckets []store.TraceBucket
 		return hm
 	}
 	for _, b := range buckets {
-		hm.Missing += b.OK + b.Error + b.Unset
+		hm.Missing += b.Total()
 	}
 	lo, hi := len(sc.bounds), 1
 	for _, c := range cells {

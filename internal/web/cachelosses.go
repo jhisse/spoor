@@ -89,7 +89,7 @@ func cacheMix(steps []genStep) (sum TokenMix, reported int) {
 // reported a cache count; "" when none did. A missing count is not a share
 // of zero.
 func readShare(sum TokenMix, reported int) string {
-	in := sum.CacheRead + sum.Fresh + sum.CacheWrite
+	in := sum.Input()
 	if reported == 0 || in == 0 {
 		return ""
 	}

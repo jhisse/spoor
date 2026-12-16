@@ -14,8 +14,6 @@ const (
 	sessionChartMax = 400
 )
 
-func inputOf(sp store.Span) int64 { return sp.Mix().Total() - sp.Mix().Output }
-
 // sessionContexts is the last call of every context seen so far. Spans do not say which context a call
 // belongs to (an agent may emit a sub-agent's calls as siblings of its own), so it is read from the tokens.
 type sessionContexts struct {
@@ -27,21 +25,21 @@ type sessionContexts struct {
 // context's last prompt from cache, which only a continuation can do; the closest such prompt wins.
 // Otherwise it is an assumption: the largest earlier prompt of the same model not larger than sp's.
 func (c *sessionContexts) find(sp store.Span) (k int, read, sameModel bool) {
-	in, cacheRead := inputOf(sp), sp.Mix().CacheRead
+	in, cacheRead := sp.Mix().Input(), sp.Mix().CacheRead
 	k = -1
 	for i, t := range c.tails {
 		if store.Deref(t.Model) != store.Deref(sp.Model) {
 			continue
 		}
 		sameModel = true
-		tin := inputOf(t)
+		tin := t.Mix().Input()
 		if tin > in {
 			continue
 		}
 		hit := cacheRead <= tin && cacheRead*2 >= tin
-		if hit && (!read || tin < inputOf(c.tails[k])) {
+		if hit && (!read || tin < c.tails[k].Mix().Input()) {
 			k, read = i, true
-		} else if !hit && !read && (k < 0 || tin > inputOf(c.tails[k])) {
+		} else if !hit && !read && (k < 0 || tin > c.tails[k].Mix().Input()) {
 			k = i
 		}
 	}
@@ -52,7 +50,7 @@ func (c *sessionContexts) find(sp store.Span) (k int, read, sameModel bool) {
 // its sentence and estimated cost. A call that read its context from cache is never a break.
 func (c *sessionContexts) place(n int, st *genStep, prices []store.ModelPrice) {
 	sp := st.Span
-	if inputOf(sp) == 0 {
+	if sp.Mix().Input() == 0 {
 		return
 	}
 	k, read, sameModel := c.find(sp)
@@ -95,7 +93,7 @@ func sessionSteps(turn map[string]int, gens []store.Span, prices []store.ModelPr
 		if gap := sp.StartedAt.Sub(lastEnd); i > 0 && gap >= pauseThreshold {
 			st.Pause = fmtCoarse(gap)
 			note := fmt.Sprintf("Step %d: no model call for %s before it", i+1, st.Pause)
-			if in := inputOf(sp); in > 0 && sp.CacheReadTokens != nil {
+			if in := sp.Mix().Input(); in > 0 && sp.CacheReadTokens != nil {
 				note += fmt.Sprintf("; it read %.0f%% of its input from cache", float64(*sp.CacheReadTokens)/float64(in)*100)
 			}
 			pauses = append(pauses, note+".")
