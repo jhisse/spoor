@@ -180,8 +180,8 @@ type cacheBreak struct {
 // subagent's first call, or a compaction), which has no cache to lose —
 // calling that a break would put a wrong dollar figure on the page.
 func detectCacheBreak(prev, cur TokenMix) (cacheBreak, bool) {
-	prevIn := float64(prev.CacheRead + prev.Fresh + prev.CacheWrite)
-	in := float64(cur.CacheRead + cur.Fresh + cur.CacheWrite)
+	prevIn := float64(prev.Input())
+	in := float64(cur.Input())
 	if prevIn == 0 || in < prevIn || cur.CacheWrite == 0 || cur.CacheWrite < cur.CacheRead {
 		return cacheBreak{}, false
 	}

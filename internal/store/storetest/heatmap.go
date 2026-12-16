@@ -82,7 +82,7 @@ func testTraceHeatmap(t *testing.T, s store.Store) {
 		}
 		var n int64
 		for _, b := range buckets {
-			n += b.OK + b.Error + b.Unset
+			n += b.Total()
 		}
 		if n != int64(len(want)) {
 			t.Errorf("TraceHistogram(%s) counts %d traces, want %d", name, n, len(want))

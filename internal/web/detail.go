@@ -70,7 +70,7 @@ func computeTraceTotals(spans []store.Span, roots []*SpanNode, prices []store.Mo
 	var out int64
 	for _, root := range roots {
 		extra += writeAt1h(root, prices)
-		t.InputTokens += root.Tokens.Total() - root.Tokens.Output
+		t.InputTokens += root.Tokens.Input()
 		t.Tokens = t.Tokens.Add(root.Tokens)
 		out += root.Tokens.Output
 		if root.Cost != nil {

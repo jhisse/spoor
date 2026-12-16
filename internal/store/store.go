@@ -189,6 +189,8 @@ type TraceBucket struct {
 	OK, Error, Unset int64
 }
 
+func (b TraceBucket) Total() int64 { return b.OK + b.Error + b.Unset }
+
 // SessionSummary aggregates the traces sharing one session_id. Sessions are
 // not stored: they live exactly as long as their traces.
 type SessionSummary struct {

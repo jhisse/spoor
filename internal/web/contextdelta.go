@@ -68,8 +68,8 @@ func genSteps(spans []store.Span) []genStep {
 // carries the conversation plus as much again from elsewhere (Claude Code's
 // side calls), so the call after it still continues prev.
 func isFork(prev, cur store.Span) bool {
-	p := inputOf(prev)
-	return p > 0 && inputOf(cur) >= 2*p && cur.Mix().CacheRead > p
+	p := prev.Mix().Input()
+	return p > 0 && cur.Mix().Input() >= 2*p && cur.Mix().CacheRead > p
 }
 
 // contextOwner names the conversation sp belongs to: its nearest agent
