@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
-	"net/url"
 	"sort"
 
 	"github.com/jhisse/spoor/internal/store"
@@ -183,7 +182,7 @@ func buildContextDelta(prev *store.Span, cur store.Span) contextDelta {
 		d.NoBasis = "first generation, there is no previous call"
 		return d
 	}
-	d.PrevURL = spanURL(*prev)
+	d.PrevURL = spanHref(prev.TraceID, prev.ID, "")
 	if cur.InputTokens != nil && prev.InputTokens != nil {
 		diff := *cur.InputTokens - *prev.InputTokens
 		d.TokenLine += fmt.Sprintf(" (%s%s vs the previous generation)", map[bool]string{true: "+"}[diff >= 0], commas(diff))
@@ -238,10 +237,6 @@ func (d *contextDelta) markChange(prev store.Span, prevLen int, msgs []chatMessa
 			d.Rewrite = buildRewrite(k+1, prevMsgs[k], msgs[k])
 		}
 	}
-}
-
-func spanURL(sp store.Span) string {
-	return "/traces/" + url.PathEscape(sp.TraceID) + "?span=" + url.QueryEscape(sp.ID)
 }
 
 // rawMessages keeps each stored message as its exact JSON bytes: two

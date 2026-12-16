@@ -2,7 +2,6 @@ package web
 
 import (
 	"slices"
-	"sort"
 
 	"github.com/jhisse/spoor/internal/store"
 )
@@ -20,8 +19,6 @@ var stepKinds = map[store.SpanKind]bool{
 // stepNodes returns the trace's steps in start order.
 func stepNodes(roots []*SpanNode) []*SpanNode {
 	steps := slices.DeleteFunc(flatten(roots), func(n *SpanNode) bool { return !stepKinds[n.Span.Kind] })
-	sort.SliceStable(steps, func(i, j int) bool {
-		return steps[i].Span.StartedAt.Before(steps[j].Span.StartedAt)
-	})
+	sortByStartedAt(steps)
 	return steps
 }

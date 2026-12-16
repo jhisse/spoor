@@ -1,7 +1,7 @@
 package web
 
 import (
-	"sort"
+	"slices"
 	"time"
 
 	"github.com/jhisse/spoor/internal/store"
@@ -92,9 +92,7 @@ func BuildSpanTree(spans []store.Span) []*SpanNode {
 }
 
 func sortByStartedAt(nodes []*SpanNode) {
-	sort.Slice(nodes, func(i, j int) bool {
-		return nodes[i].Span.StartedAt.Before(nodes[j].Span.StartedAt)
-	})
+	slices.SortStableFunc(nodes, func(a, b *SpanNode) int { return a.Span.StartedAt.Compare(b.Span.StartedAt) })
 }
 
 // rollUp fills HasError, Tokens and Cost bottom-up in one post-order pass;
