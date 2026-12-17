@@ -26,7 +26,7 @@
 </div>
 </div>
 {{with .Asked}}<p class="asked" title="{{.}}">{{.}}</p>{{end}}
-{{if rootless .Roots}}<div class="callout warn"><h3>In progress — root span not received yet</h3><p class="measure">The sender exports the root when the whole turn ends; until then the trace is named after its oldest span and the {{len .Roots}} top-level rows are spans waiting for their parent. Totals cover what has arrived. If the root never arrives, the trace stays like this.</p></div>{{end}}
+{{if rootless .Roots}}<div class="callout warn"><h3>In progress — root span not received yet</h3><p>The sender exports the root when the whole turn ends; until then the trace is named after its oldest span and the {{len .Roots}} top-level rows are spans waiting for their parent. Totals cover what has arrived. If the root never arrives, the trace stays like this.</p></div>{{end}}
 <div class="panel">
 <div class="band">
 <dl class="stats grow">

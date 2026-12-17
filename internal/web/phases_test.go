@@ -86,6 +86,8 @@ func TestRootlessTraceSaysInProgress(t *testing.T) {
 		t.Error("a rootless trace must say it is in progress")
 	} else if strings.Contains(body, ">no parent<") {
 		t.Error("the banner already says the root is missing: no chip on every row")
+	} else if !strings.Contains(body, "not received yet</h3><p>The sender exports") {
+		t.Error("the banner's text must fill its block: no measure on the paragraph")
 	}
 	if body := doDetail(t, h, "done").Body.String(); strings.Contains(body, "In progress") {
 		t.Error("a trace with a root is not in progress")
