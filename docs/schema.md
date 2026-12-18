@@ -11,7 +11,7 @@ Every value below is what the instrumented application sent, or a sum of it. spo
 | | |
 |---|---|
 | `spoor export --trace <id>` <br> `spoor export --session <id>` | JSONL, one span per line, complete. `--html` writes one self-contained page instead. |
-| `POST /mcp` on the UI port of `spoor serve` | The same data for a coding agent, over the Model Context Protocol: `list_traces`, `get_trace`, `search_spans`. |
+| `POST /mcp` on the UI port of `spoor serve` | The same data for a coding agent, over the Model Context Protocol: `list_traces`, `get_trace`, `get_session`, `search_spans`. |
 | The file | Any SQLite client: `sqlite3 -readonly -json spoor.db "<SQL>"`. spoor runs no SQL for you. |
 
 `export` needs only `SPOOR_SQLITE_PATH` (default `./spoor.db`); the MCP endpoint and `export` read through a **read-only** connection. All three are safe to run while `spoor serve` is ingesting.

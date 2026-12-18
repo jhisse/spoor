@@ -264,7 +264,7 @@ func TestMCPLifecycleAndToolList(t *testing.T) {
 			t.Errorf("tool %v lacks a description or an object inputSchema", dig(t, tool, "name"))
 		}
 	}
-	if got := strings.Join(names, ","); got != "list_traces,get_trace,search_spans" {
+	if got := strings.Join(names, ","); got != "list_traces,get_trace,get_session,search_spans" {
 		t.Errorf("tools = %s", got)
 	}
 
@@ -338,6 +338,46 @@ func TestMCPGetTraceCutsLongValuesAndSaysSo(t *testing.T) {
 
 	if _, text, isErr := s.tool("get_trace", map[string]any{"trace_id": "nope"}); !isErr || !strings.Contains(text, "no trace with id") {
 		t.Errorf("get_trace on an unknown id: isError=%v, %s", isErr, text)
+	}
+}
+
+// A session is read as its sums and its turns, the first turn first.
+func TestMCPGetSession(t *testing.T) {
+	s := startMCP(t)
+
+	payload, text, isErr := s.tool("get_session", map[string]any{"session_id": "sess-1"})
+	if isErr || len(dig(t, payload, "traces").([]any)) != 2 || dig(t, payload, "traces", 0, "id") != "trace-ok" || dig(t, payload, "traces", 1, "error_span_count") != 1.0 || dig(t, payload, "next_cursor") != nil {
+		t.Fatalf("get_session: %s", text)
+	}
+	for key, want := range map[string]any{"id": "sess-1", "status": "error", "trace_count": 2.0, "input_tokens": 2400.0, "output_tokens": 80.0, "cache_read_tokens": nil, "cost_usd": 1.0} {
+		if got := dig(t, payload, "session", key); got != want {
+			t.Errorf("session: %s = %v, want %v", key, got, want)
+		}
+	}
+	if _, text, isErr := s.tool("get_session", map[string]any{"session_id": "nope"}); !isErr || !strings.Contains(text, "no session with id") {
+		t.Errorf("get_session on an unknown id: isError=%v, %s", isErr, text)
+	}
+}
+
+// A long session is read in pages, each with the sums of the whole session.
+func TestMCPGetSessionPages(t *testing.T) {
+	s := startMCP(t)
+
+	first, text, _ := s.tool("get_session", map[string]any{"session_id": "sess-1", "limit": 1})
+	cursor, _ := dig(t, first, "next_cursor").(string)
+	if len(dig(t, first, "traces").([]any)) != 1 || dig(t, first, "traces", 0, "id") != "trace-ok" || cursor == "" || dig(t, first, "session", "trace_count") != 2.0 {
+		t.Fatalf("first page: %s", text)
+	}
+	second, text, _ := s.tool("get_session", map[string]any{"session_id": "sess-1", "limit": 1, "cursor": cursor})
+	if len(dig(t, second, "traces").([]any)) != 1 || dig(t, second, "traces", 0, "id") != "trace-bad" || dig(t, second, "next_cursor") != nil {
+		t.Errorf("second page: %s", text)
+	}
+
+	// "e30" is {} in base64: it decodes, and names no turn.
+	for _, cursor := range []string{"not-a-cursor", "e30"} {
+		if _, text, isErr := s.tool("get_session", map[string]any{"session_id": "sess-1", "cursor": cursor}); !isErr || !strings.Contains(text, "next_cursor") {
+			t.Errorf("cursor %q is not one: %s; want an error naming next_cursor", cursor, text)
+		}
 	}
 }
 

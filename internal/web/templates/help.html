@@ -69,6 +69,7 @@ OTEL_SERVICE_NAME=my-app</pre>
 <dl class="spots">
 <div><dt><code>list_traces</code></dt><dd class="why">Traces, newest first, with filters for service, status and age.</dd></div>
 <div><dt><code>get_trace</code></dt><dd class="why">One trace and its spans, with input and output. Long values are cut and the cut is reported.</dd></div>
+<div><dt><code>get_session</code></dt><dd class="why">One session and its turns, one summary row per trace.</dd></div>
 <div><dt><code>search_spans</code></dt><dd class="why">Spans whose text holds every word of a query, with a snippet.</dd></div>
 </dl>
 <p class="cap mt measure">spoor hands over the record and does not summarise it. Ask your agent what you would ask a colleague: which trace cost the most yesterday, which tool failed most, why a prompt got expensive.</p>

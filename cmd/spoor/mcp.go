@@ -56,20 +56,23 @@ var mcpTools = []mcpTool{
 		json.RawMessage(`{"type":"object","properties":{"service":{"type":"string","description":"only traces of this service (service.name)"},"status":{"type":"string","enum":["ok","error","unset"]},"since":{"type":"string","description":"only traces started at or after this: a UTC RFC 3339 timestamp, a date (2026-10-02), or an age such as 7d, 24h or 90m"},"limit":{"type":"integer","description":"default 20, at most 200"},"cursor":{"type":"string","description":"next_cursor of the previous answer; it carries the since of the first page"}}}`)},
 	{"get_trace", "One trace: its row and every span in start order, with the raw input and output. To find the failing step look for spans with status error; parent_span_id gives the tree. A big trace (see span_count in list_traces) is a big answer: pass status=error to get only the failed spans. Each input, output, metadata and events longer than max_chars is cut, and the span then carries input_truncated_from_chars (or output_/metadata_/events_) with the full length; nothing is cut silently. Pass max_chars=0 for the complete values.",
 		json.RawMessage(`{"type":"object","properties":{"trace_id":{"type":"string"},"status":{"type":"string","enum":["ok","error","unset"],"description":"only spans with this status"},"max_chars":{"type":"integer","description":"cut each input, output, metadata and events at this many characters; default 1000, 0 = complete"}},"required":["trace_id"]}`)},
+	{"get_session", "One session: the traces that share a session_id, usually the turns of one conversation. Returns the session's row (trace_count, token sums and cost_usd over all its traces; status error when any of them is error) and a page of its traces, one row each as list_traces shows it, the first turn first. When later turns remain the answer has next_cursor: pass it as cursor, with the same session_id, for the next page. A turn still receiving spans can move earlier between two calls and be missed: the pages then hold fewer rows than trace_count. A trace row carries its session_id, null when the sender set none; use get_trace for a turn's spans.",
+		json.RawMessage(`{"type":"object","properties":{"session_id":{"type":"string"},"limit":{"type":"integer","description":"turns per page; default 20, at most 200"},"cursor":{"type":"string","description":"next_cursor of the previous answer"}},"required":["session_id"]}`)},
 	{"search_spans", "Find spans whose name, input, output, metadata, status message or events hold every word of q, newest first, through a full-text index. A word matches a whole word or the start of one (error finds errors and error_code, not ValueError), in any order, ignoring case and accents. \"a quoted phrase\" matches those whole words in that order; -word excludes spans holding it (q needs at least one word that is not excluded). Nothing else is syntax. Returns trace_id, span_id, name, kind and status of each match, newest trace first, and for the first match of each trace a short snippet with each matched word between **; use get_trace for the full text.",
 		json.RawMessage(`{"type":"object","properties":{"q":{"type":"string","description":"words, \"quoted phrases\" and -excluded words"},"service":{"type":"string","description":"only spans of this service's traces"},"limit":{"type":"integer","description":"default 20"}},"required":["q"]}`)},
 }
 
 // toolArgs is the union of every tool's arguments.
 type toolArgs struct {
-	Service  string `json:"service"`
-	Status   string `json:"status"`
-	Since    string `json:"since"`
-	Limit    int    `json:"limit"`
-	Cursor   string `json:"cursor"`
-	TraceID  string `json:"trace_id"`
-	MaxChars *int   `json:"max_chars"`
-	Q        string `json:"q"`
+	Service   string `json:"service"`
+	Status    string `json:"status"`
+	Since     string `json:"since"`
+	Limit     int    `json:"limit"`
+	Cursor    string `json:"cursor"`
+	TraceID   string `json:"trace_id"`
+	SessionID string `json:"session_id"`
+	MaxChars  *int   `json:"max_chars"`
+	Q         string `json:"q"`
 }
 
 // mcpHandler takes one JSON-RPC message per request and answers one JSON
