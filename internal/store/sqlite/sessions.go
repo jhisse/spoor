@@ -2,6 +2,8 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/jhisse/spoor/internal/store"
@@ -69,6 +71,28 @@ func (s *Store) GetSession(ctx context.Context, sessionID string) (store.Session
 		return store.SessionSummary{}, nil, fmt.Errorf("querying session turns: %w", err)
 	}
 	return session, traces, nil
+}
+
+// AdjacentSessions' two queries mirror each other, as AdjacentTraces' do:
+// >/ASC for the session listed just before, </DESC for the one just after.
+func (s *Store) AdjacentSessions(ctx context.Context, cur store.Cursor) (prev, next string, err error) {
+	neighbour := func(cmp, order string) (id string, err error) {
+		// #nosec G202 -- cmp and order are the literals passed below.
+		err = s.db.QueryRowContext(ctx, `SELECT session_id FROM traces
+			WHERE session_id IS NOT NULL AND session_id != ''
+			GROUP BY session_id HAVING (MAX(ended_at), session_id) `+cmp+` (?, ?)
+			ORDER BY MAX(ended_at) `+order+`, session_id `+order+` LIMIT 1`,
+			formatTime(cur.StartedAt), cur.ID).Scan(&id)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return "", fmt.Errorf("querying adjacent session: %w", err)
+		}
+		return id, nil
+	}
+	if prev, err = neighbour(">", "ASC"); err != nil {
+		return "", "", err
+	}
+	next, err = neighbour("<", "DESC")
+	return prev, next, err
 }
 
 func scanSessionSummary(sc scanner) (s store.SessionSummary, err error) {

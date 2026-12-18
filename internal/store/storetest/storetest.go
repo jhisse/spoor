@@ -41,6 +41,7 @@ func Run(t *testing.T, newStore func(t *testing.T) store.Store) {
 	t.Run("QuerySessionsAggregatesAndFilters", func(t *testing.T) { testQuerySessionsAggregatesAndFilters(t, newStore(t)) })
 	t.Run("QuerySessionsPagination", func(t *testing.T) { testQuerySessionsPagination(t, newStore(t)) })
 	t.Run("GetSession", func(t *testing.T) { testGetSession(t, newStore(t)) })
+	t.Run("AdjacentSessions", func(t *testing.T) { testAdjacentSessions(t, newStore(t)) })
 	t.Run("SummariesSumCacheTokens", func(t *testing.T) { testSummariesSumCacheTokens(t, newStore(t)) })
 	t.Run("SummaryCountsCostsPricedWithoutCacheCounts", func(t *testing.T) { testSummaryCacheUnknown(t, newStore(t)) })
 	t.Run("QueryTracesFromIncludesSameSecond", func(t *testing.T) { testQueryTracesFromIncludesSameSecond(t, newStore(t)) })
@@ -811,6 +812,41 @@ func testGetSession(t *testing.T, s store.Store) {
 
 // The trace and session aggregates carry the cache buckets, and a span
 // that never reported them contributes zero.
+func testAdjacentSessions(t *testing.T, s store.Store) {
+	ctx := context.Background()
+	base := time.Now().UTC().Truncate(time.Second)
+	seedSessionTrace(t, s, "t1", "s1", base.Add(time.Minute), store.StatusOK, nil)
+	// A session's place is its last turn's: an earlier turn does not move it.
+	seedSessionTrace(t, s, "t0", "s2", base, store.StatusOK, nil)
+	seedSessionTrace(t, s, "t2", "s2", base.Add(2*time.Minute), store.StatusOK, nil)
+	// Two sessions whose last turns end together are told apart by id.
+	seedSessionTrace(t, s, "t3", "s3", base.Add(3*time.Minute), store.StatusOK, nil)
+	seedSessionTrace(t, s, "t4", "s4", base.Add(3*time.Minute), store.StatusOK, nil)
+	// A trace with no session is nobody's neighbour.
+	if err := s.MergeTrace(ctx, newTrace("t5", base.Add(5*time.Minute)), true); err != nil {
+		t.Fatalf("MergeTrace: %v", err)
+	}
+
+	listed, _, err := s.QuerySessions(ctx, "", nil, 10)
+	if err != nil {
+		t.Fatalf("QuerySessions: %v", err)
+	}
+	ids := []string{""}
+	for _, sess := range listed {
+		ids = append(ids, sess.ID)
+	}
+	ids = append(ids, "")
+	if want := []string{"", "s4", "s3", "s2", "s1", ""}; fmt.Sprint(ids) != fmt.Sprint(want) {
+		t.Fatalf("listed sessions = %q, want %q", ids, want)
+	}
+	for i, sess := range listed {
+		prev, next, err := s.AdjacentSessions(ctx, store.Cursor{StartedAt: sess.EndedAt, ID: sess.ID})
+		if err != nil || prev != ids[i] || next != ids[i+2] {
+			t.Errorf("AdjacentSessions(%s) = %q, %q, %v; want %q, %q", sess.ID, prev, next, err, ids[i], ids[i+2])
+		}
+	}
+}
+
 func testSummariesSumCacheTokens(t *testing.T, s store.Store) {
 	ctx := context.Background()
 	base := time.Now().UTC().Truncate(time.Second)
