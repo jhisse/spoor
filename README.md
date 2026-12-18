@@ -155,6 +155,7 @@ Any other client: Streamable HTTP at `http://localhost:8080/mcp`. The endpoint i
 |---|---|
 | `list_traces` | Traces, newest first, one summary row each. Filters: service, status, since. Pages with `cursor`, from the `next_cursor` of the previous answer |
 | `get_trace` | One trace and its spans in start order, with input and output. Long values are cut and the cut is reported |
+| `get_session` | One session: its sums and its traces, one summary row each, the first turn first. Pages with `cursor`, like `list_traces` |
 | `search_spans` | Spans whose name, input, output, metadata, status message or events hold every word of a query (`"phrase"`, `-excluded`) |
 
 spoor hands over the record. It does not summarise it. Ask your agent what you would ask a colleague: which trace cost the most yesterday, which tool failed most, why a prompt got expensive.

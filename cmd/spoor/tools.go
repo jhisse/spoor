@@ -37,13 +37,22 @@ type traceRow struct {
 	Models           []string     `json:"models,omitempty"`
 }
 
-func newTraceRow(t store.TraceSummary) traceRow {
-	known := func(n int64) *int64 {
-		if n == 0 {
-			return nil
-		}
-		return &n
+func known(n int64) *int64 {
+	if n == 0 {
+		return nil
 	}
+	return &n
+}
+
+func traceRows(traces []store.TraceSummary) []traceRow {
+	rows := make([]traceRow, len(traces))
+	for i, t := range traces {
+		rows[i] = newTraceRow(t)
+	}
+	return rows
+}
+
+func newTraceRow(t store.TraceSummary) traceRow {
 	return traceRow{ID: t.ID, Service: t.Service, SessionID: t.SessionID, Name: t.Name, Status: t.Status,
 		StartedAt: t.StartedAt, EndedAt: t.EndedAt, DurationMS: t.EndedAt.Sub(t.StartedAt).Milliseconds(),
 		SpanCount: t.SpanCount, ErrorSpanCount: t.ErrorSpans,
@@ -148,6 +157,8 @@ func callTool(ctx context.Context, st store.Store, name string, a toolArgs) (any
 		return listTraces(ctx, st, a, limit)
 	case "get_trace":
 		return getTrace(ctx, st, a)
+	case "get_session":
+		return getSession(ctx, st, a, limit)
 	case "search_spans":
 		return searchSpans(ctx, st, a, limit)
 	}
@@ -185,11 +196,7 @@ func listTraces(ctx context.Context, st store.Store, a toolArgs, limit int) (any
 		q.Cursor, q.From = &c.Cursor, c.From
 	}
 	traces, next, err := st.QueryTraces(ctx, q)
-	rows := make([]traceRow, len(traces))
-	for i, t := range traces {
-		rows[i] = newTraceRow(t)
-	}
-	out := map[string]any{"traces": rows}
+	out := map[string]any{"traces": traceRows(traces)}
 	if next != nil {
 		raw, _ := json.Marshal(pageCursor{*next, q.From})
 		out["next_cursor"] = base64.RawURLEncoding.EncodeToString(raw)
@@ -243,6 +250,38 @@ func getTrace(ctx context.Context, st store.Store, a toolArgs) (any, error) {
 		result["spans_not_shown"] = fmt.Sprintf("%d spans with another status were left out by the status filter", hidden)
 	}
 	return result, nil
+}
+
+// getSession answers a session's sums, under the keys a trace row gives its
+// own, and a page of its traces, the first turn first: those after the
+// cursor's (started_at, id) pair. MergeTrace keeps a trace's earliest start,
+// so a turn still receiving spans can move before the cursor between two
+// calls; trace_count, on every page, counts every turn.
+func getSession(ctx context.Context, st store.Store, a toolArgs, limit int) (any, error) {
+	s, turns, err := st.GetSession(ctx, a.SessionID)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, fmt.Errorf("no session with id %q; a trace row of list_traces carries its session_id", a.SessionID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if a.Cursor != "" {
+		c, err := store.DecodeCursor(a.Cursor)
+		if err != nil || c.ID == "" {
+			return nil, fmt.Errorf("cursor %q: pass the next_cursor of the previous answer unchanged", a.Cursor)
+		}
+		turns = turns[sort.Search(len(turns), func(i int) bool {
+			return turns[i].StartedAt.After(c.StartedAt) || turns[i].StartedAt.Equal(c.StartedAt) && turns[i].ID > c.ID
+		}):]
+	}
+	session := map[string]any{"id": s.ID, "status": s.Status, "started_at": s.StartedAt, "ended_at": s.EndedAt, "trace_count": s.TraceCount,
+		"input_tokens": known(s.TotalInputTokens), "cache_read_tokens": known(s.TotalCacheReadTokens),
+		"cache_write_tokens": known(s.TotalCacheWriteTokens), "output_tokens": known(s.TotalOutputTokens), "cost_usd": s.TotalCostUSD}
+	out := map[string]any{"session": session, "traces": traceRows(turns[:min(limit, len(turns))])}
+	if len(turns) > limit {
+		out["next_cursor"] = store.EncodeCursor(store.Cursor{StartedAt: turns[limit-1].StartedAt, ID: turns[limit-1].ID})
+	}
+	return out, nil
 }
 
 // searchSpans finds the newest traces with a matching span, then their
