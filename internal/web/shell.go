@@ -17,6 +17,22 @@ type shell struct {
 
 func (s *shell) setShell(v shell) { *s = v }
 
+// pager is the Previous / Next pair of a title row. A direction without a URL
+// is drawn disabled.
+type pager struct {
+	PrevURL, NextURL     string
+	PrevTitle, NextTitle string // what is there, for the link's title; "" = none
+	Target               string // the element the links swap, as a selector
+}
+
+// neighbourURL is the address of a neighbour's page, "" when there is none.
+func neighbourURL(prefix, id string) string {
+	if id == "" {
+		return ""
+	}
+	return prefix + url.PathEscape(id)
+}
+
 // URL is where tab leads for a service ("" = all): the menu keeps the
 // reader on the tab they are on, the tabs keep them on the service.
 // Blind spots are not per service, so from there the menu leads to the traces.

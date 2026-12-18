@@ -89,6 +89,7 @@ type sessionReplay struct {
 	Legend     template.HTML
 	Chart      *contextChart // nil below two generations
 	Subject    string        // the first prompt of the first turn; "" when none was recorded
+	Pager      pager         // the sessions listed just before and just after this one
 }
 
 // Sessions renders GET /sessions, the conversation sessions optionally
@@ -154,6 +155,10 @@ func (h *Handlers) sessionReplay(ctx context.Context, sessionID string, data *se
 	if err != nil {
 		return err
 	}
+	prev, next, err := h.Store.AdjacentSessions(ctx, store.Cursor{StartedAt: summary.EndedAt, ID: summary.ID})
+	if err != nil {
+		return err
+	}
 	// The chart needs every model call but no body; the previews need a
 	// body but only each turn's first call. A coding agent's calls each
 	// repeat the whole conversation, so all bodies would be the session
@@ -170,6 +175,7 @@ func (h *Handlers) sessionReplay(ctx context.Context, sessionID string, data *se
 	}
 	prices := store.Prices()
 	data.Replay = buildReplay(summary, traces)
+	data.Replay.Pager = pager{PrevURL: neighbourURL("/sessions/", prev), NextURL: neighbourURL("/sessions/", next), Target: "#sessions"}
 	subjects, err := h.subjects(ctx, []string{summary.FirstTraceID}, subjectText)
 	if err != nil {
 		return err

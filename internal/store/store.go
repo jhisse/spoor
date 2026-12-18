@@ -457,6 +457,12 @@ type Store interface {
 	// chronological order, or ErrNotFound when no trace has that session id.
 	GetSession(ctx context.Context, sessionID string) (SessionSummary, []TraceSummary, error)
 
+	// AdjacentSessions returns the ids of the sessions listed just before
+	// (prev, the one with the more recent last turn) and just after (next)
+	// the position cur in QuerySessions' order with no service: a session's
+	// position is its last trace's end and its id. "" at either end.
+	AdjacentSessions(ctx context.Context, cur Cursor) (prev, next string, err error)
+
 	// SweepExpired deletes every trace first stored before cutoff, with all
 	// its spans whenever they arrived, and any span left without a trace.
 	// The counts are for the caller's log line.

@@ -100,6 +100,36 @@ func TestSessionsReplayShowsMessageTextNotRawJSON(t *testing.T) {
 	}
 }
 
+// A session page steps to the sessions listed just before and just after it
+// with the trace page's pair: the arrow keys, and a disabled control at an end.
+func TestSessionPageStepsToItsNeighbours(t *testing.T) {
+	s := newTestStore(t)
+	h := newTestHandlers(t, s)
+	base := time.Now().UTC()
+	seedSessionTurn(t, s, "trace-1", "older", base.Add(-2*time.Minute))
+	seedSessionTurn(t, s, "trace-2", "middle", base.Add(-time.Minute))
+	seedSessionTurn(t, s, "trace-3", "newer", base)
+
+	body := doSessions(t, h, "/sessions/middle").Body.String()
+	for _, want := range []string{
+		`href="/sessions/newer" hx-get="/sessions/newer" hx-target="#sessions"`, `keyup[key=='ArrowLeft' && `,
+		`href="/sessions/older" hx-get="/sessions/older" hx-target="#sessions"`, `keyup[key=='ArrowRight' && `,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the middle session's page is missing %q, got: %s", want, body)
+		}
+	}
+	if strings.Contains(body, "All sessions") || strings.Contains(body, `aria-disabled="true"`) {
+		t.Errorf("the middle session has both neighbours and its breadcrumb leads to the list, got: %s", body)
+	}
+	if body := doSessions(t, h, "/sessions/newer").Body.String(); !strings.Contains(body, `aria-disabled="true">← Previous</span>`) || !strings.Contains(body, `href="/sessions/middle"`) {
+		t.Errorf("the newest session: Previous disabled, Next to the middle one, got: %s", body)
+	}
+	if body := doSessions(t, h, "/sessions/older").Body.String(); !strings.Contains(body, `aria-disabled="true">Next →</span>`) || !strings.Contains(body, `href="/sessions/middle"`) {
+		t.Errorf("the oldest session: Next disabled, Previous to the middle one, got: %s", body)
+	}
+}
+
 func TestSessionsNotFound(t *testing.T) {
 	s := newTestStore(t)
 	h := newTestHandlers(t, s)

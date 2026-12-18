@@ -18,8 +18,7 @@ type detailPageData struct {
 	shell
 	Trace  store.Trace
 	Roots  []*SpanNode
-	Prev   *store.Trace
-	Next   *store.Trace
+	Pager  pager
 	Totals traceTotals
 
 	SelectedID   string
@@ -165,11 +164,11 @@ func (h *Handlers) Detail(w http.ResponseWriter, r *http.Request) {
 	roots := BuildSpanTree(spans)
 	selected, selectedID := selectSpan(spans, roots, want)
 	steps := stepNodes(roots)
+	newer, older := store.Deref(prev), store.Deref(next)
 	data := detailPageData{
 		Trace:      trace,
 		Roots:      roots,
-		Prev:       prev,
-		Next:       next,
+		Pager:      pager{PrevURL: neighbourURL("/traces/", newer.ID), PrevTitle: newer.Name, NextURL: neighbourURL("/traces/", older.ID), NextTitle: older.Name, Target: "#trace-detail"},
 		Totals:     computeTraceTotals(spans, roots, prices),
 		SelectedID: selectedID,
 		TokenScale: maxSpanTokens(spans),

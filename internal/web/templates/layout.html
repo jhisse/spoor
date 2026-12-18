@@ -53,3 +53,14 @@
 
 {{/* status_glyph: status is a shape, named for a reader that cannot see it. Given a store.Status. */}}
 {{define "status_glyph"}}{{$s := "unset"}}{{if eq . "error"}}{{$s = "err"}}{{else if eq . "ok"}}{{$s = "ok"}}{{end}}<svg class="st {{$s}}" role="img" aria-label="{{.}}"><use href="#i-{{$s}}"/></svg>{{end}}
+
+{{/* kbd_ok is the guard of every keyboard shortcut: not with a modifier (Alt+← is the browser's back),
+     and not while a control that has its own use for keys has focus. */}}
+{{define "kbd_ok"}}!ctrlKey&&!metaKey&&!altKey&&!target.isContentEditable&&!target.closest('input,select,textarea,button,summary'){{end}}
+
+{{/* pager is the Previous / Next pair of a title row: the newer neighbour, then the older. At an end
+     the control stays, disabled, so the pair does not move. Given a pager. */}}
+{{define "pager"}}{{if .PrevURL}}<a class="btn sm" href="{{.PrevURL}}" hx-get="{{.PrevURL}}" hx-target="{{.Target}}" hx-swap="outerHTML show:window:top" hx-push-url="true" hx-trigger="click, keyup[key=='ArrowLeft' && {{template "kbd_ok"}}] from:body"{{with .PrevTitle}} title="{{.}}"{{end}}><kbd>←</kbd> Previous</a>
+{{else}}<span class="btn sm" aria-disabled="true">← Previous</span>{{end}}
+{{if .NextURL}}<a class="btn sm" href="{{.NextURL}}" hx-get="{{.NextURL}}" hx-target="{{.Target}}" hx-swap="outerHTML show:window:top" hx-push-url="true" hx-trigger="click, keyup[key=='ArrowRight' && {{template "kbd_ok"}}] from:body"{{with .NextTitle}} title="{{.}}"{{end}}>Next <kbd>→</kbd></a>
+{{else}}<span class="btn sm" aria-disabled="true">Next →</span>{{end}}{{end}}
