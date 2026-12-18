@@ -33,11 +33,13 @@ func (shell) URL(tab, service string) string {
 
 // renderPage executes "layout" (the full page), or only its "content" when
 // the request carries htmx's HX-Request header: one handler serves both.
+// A history restore is a full page too: htmx asks again for a page its
+// cache no longer has and puts the answer in place of the body.
 // service is the service the page is narrowed to, "" for all of them; the
 // tab follows from the template.
 func (h *Handlers) renderPage(w http.ResponseWriter, r *http.Request, tmpl *template.Template, service string, data interface{ setShell(shell) }) {
 	name := "content"
-	if r.Header.Get("HX-Request") != "true" { // a fragment has no header to fill
+	if r.Header.Get("HX-Request") != "true" || r.Header.Get("HX-History-Restore-Request") == "true" { // a fragment has no header to fill
 		name = "layout"
 		s := shell{Current: service, Tab: "traces"}
 		switch tmpl {
