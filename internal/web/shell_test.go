@@ -135,3 +135,19 @@ func TestFragmentHasNoShell(t *testing.T) {
 		t.Errorf("fragment: status %d, should carry no layout, got: %s", w.Code, body)
 	}
 }
+
+// Going back to a page htmx no longer has in its history cache asks for it
+// again as an htmx request, and the answer takes the place of the whole body.
+func TestHistoryRestoreGetsTheWholePage(t *testing.T) {
+	s := newTestStore(t)
+	h := newTestHandlers(t, s)
+
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("HX-Request", "true")
+	r.Header.Set("HX-History-Restore-Request", "true")
+	w := httptest.NewRecorder()
+	h.List(w, r)
+	if body := w.Body.String(); w.Code != 200 || !strings.Contains(body, "<header") || !strings.Contains(body, `<svg width="0" height="0" class="sr"`) {
+		t.Errorf("history restore: status %d, should carry the header and the icon sprite, got: %s", w.Code, body)
+	}
+}
